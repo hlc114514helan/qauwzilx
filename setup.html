@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>深淵符文 | 角色設定</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+
+    <!-- 背景層 -->
+    <div class="setup-bg">
+        <div class="bg-vortex"></div>
+        <div class="bg-runes"></div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="setup-container">
+        <header class="setup-header">
+            <h1>深淵<span>符文</span></h1>
+            <p class="subtitle">— 角 色 設 定 —</p>
+        </header>
+
+        <!-- 取名 -->
+        <section class="setup-section">
+            <label class="section-label">✦ 你的名字</label>
+            <input type="text" id="playerName" maxlength="12" placeholder="勇者" value="勇者" autocomplete="off">
+        </section>
+
+        <!-- 選職業 -->
+        <section class="setup-section">
+            <label class="section-label">✦ 選擇職業</label>
+            <div class="job-grid">
+                <div class="job-card" data-job="warrior">
+                    <div class="job-icon">⚔️</div>
+                    <div class="job-name">戰士</div>
+                    <div class="job-desc">+20 最大生命<br>高血量近戰</div>
+                    <div class="job-stats">
+                        <span>❤️ 120</span>
+                        <span>⚡ 4</span>
+                    </div>
+                </div>
+                <div class="job-card" data-job="mage">
+                    <div class="job-icon">🔮</div>
+                    <div class="job-name">法師</div>
+                    <div class="job-desc">+1 能量上限<br>每回合抽 6 張</div>
+                    <div class="job-stats">
+                        <span>❤️ 100</span>
+                        <span>⚡ 5</span>
+                    </div>
+                </div>
+                <div class="job-card" data-job="assassin">
+                    <div class="job-icon">🗡️</div>
+                    <div class="job-name">刺客</div>
+                    <div class="job-desc">20% 暴擊率<br>敏捷致命輸出</div>
+                    <div class="job-stats">
+                        <span>❤️ 100</span>
+                        <span>⚡ 4</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 開始按鈕 -->
+        <section class="setup-actions">
+            <button class="start-adventure-btn" id="startBtn">
+                <span>開 始 冒 險</span>
+            </button>
+        </section>
+
+        <div class="setup-footer">v1.0 · ABYSS PROTOCOL</div>
+    </div>
+
+    <script src="setup.js"></script>
+</body>
+</html>
