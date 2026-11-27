@@ -623,10 +623,6 @@ function showCardReward() {
             
             // ✅ 5. 重新渲染（但不要重新生成地圖，避免覆蓋進度）
             render();
-            
-            // ✅ 6. 額外確保地圖節點可點擊（強制刷新地圖顯示）
-            // 因為 render() 已經會處理，但為保險起見，再觸發一次
-            // 不需要再呼叫 generateMap()，否則會重置地圖
         };
         area.appendChild(div);
     });
@@ -859,18 +855,1104 @@ function closeWheelModal(){ document.getElementById("wheelModal").style.display=
 function startWheel(){ if(isSpinning) return; if(state.gold<60){ log("💰 魂石不足 60"); closeWheelModal(); return; } state.gold-=60; render(); wheelSegments=initWheelSegments(); spinCurrentAngle=0; drawWheel(0); const rounds=5+Math.random()*5, targetAngleDelta=Math.PI*2*rounds, extraRandom=Math.random()*Math.PI*2; const targetAngle=spinCurrentAngle+targetAngleDelta+extraRandom; spinStartAngle=spinCurrentAngle; spinTargetAngle=targetAngle; spinStartTime=performance.now(); isSpinning=true; const spinBtn=document.getElementById("wheelSpinBtn"); if(spinBtn) spinBtn.disabled=true; function animateSpin(now){ let t=Math.min(1,(now-spinStartTime)/spinDuration); const ease=1-Math.pow(1-t,3); const newAngle=spinStartAngle+(spinTargetAngle-spinStartAngle)*ease; spinCurrentAngle=newAngle; drawWheel(newAngle); if(t<1){ spinAnimationId=requestAnimationFrame(animateSpin); } else{ const finalAngle=spinCurrentAngle%(Math.PI*2); let pointerAngle=(Math.PI*3/2)%(Math.PI*2); let diff=pointerAngle-finalAngle; if(diff<0) diff+=Math.PI*2; const segCount=wheelSegments.length, angleStep=Math.PI*2/segCount; let segIndex=Math.floor(diff/angleStep)%segCount; const wonCard=wheelSegments[segIndex]; state.deck.push(copyCard(wonCard)); log(`🎡 轉盤獲得：${wonCard.name}（${rarityText(wonCard.rarity)}），已加入牌組`); document.getElementById("wheelResultText").innerHTML=`獲得：${wonCard.name}`; isSpinning=false; if(spinBtn) spinBtn.disabled=false; render(); } } spinAnimationId=requestAnimationFrame(animateSpin); }
 function evolveJob(){ if(state.evolved){ log("已經進化過了！"); return; } if(state.evolutionPoints<=0){ log("沒有進化點數，擊敗30層後的Boss可獲得"); return; } state.evolved=true; state.evolutionPoints--; if(state.job==="assassin"){ state.permanentStrength=20; state.strength+=20; log("🗡️ 刺客進化：永久力量 +20"); } let {baseHp,baseEnergy}=applyEvolution(); state.maxHp=Math.max(state.maxHp,baseHp); state.maxEnergy=Math.max(state.maxEnergy,baseEnergy); state.hp=state.maxHp; state.energy=state.maxEnergy; log(`🌟 職業進化！獲得強化效果！`); render(); }
 function unlockHiddenJob(jobType){ if(state.floor<50){ log("❌ 需要達到50層才能解鎖隱藏職業"); return; } if(state.evolutionPoints<5){ log("❌ 需要5個進化點數"); return; } state.evolutionPoints-=5; setJob(jobType,true); state.evolved=true; let {baseHp,baseEnergy}=applyEvolution(); state.maxHp=Math.max(state.maxHp,baseHp); state.maxEnergy=Math.max(state.maxEnergy,baseEnergy); state.hp=state.maxHp; state.energy=state.maxEnergy; log(`🌟 解鎖隱藏職業：${jobType}`); render(); }
-function gainRelic(){
-    let available=relicPool.filter(r=>!state.relics.some(ex=>ex.name===r.name));
-    if(available.length===0) return;
-    let totalWeight=available.reduce((sum,r)=>sum+(r.weight||1),0);
-    let rand=Math.random()*totalWeight, accum=0, selected=null;
-    for(let r of available){ accum+=(r.weight||1); if(rand<=accum){ selected=r; break; } }
-    if(!selected) selected=available[0];
-    let newRelic=selected; state.relics.push(newRelic);
-    if(newRelic.onGet) newRelic.onGet();
-    log(`🧿 獲得遺物：${newRelic.name}（${newRelic.rarity}）`); render();
+// ==========================================
+// 📦 寶箱開箱超精緻動畫系統（逐件揭示獎勵）
+// ==========================================
+const ChestAnimation = {
+    _built: false,
+    _opened: false,
+    _canClose: false,
+    _cfg: null,
+
+    build() {
+        if (this._built) return;
+        this._built = true;
+
+        const style = document.createElement('style');
+        style.id = 'chest-anim-style';
+        style.textContent = `
+.chest-overlay{
+  position: fixed; inset: 0; z-index: 200000;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px; overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, rgba(58,32,12,.97) 0%, rgba(14,7,3,.985) 52%, #000 100%);
+  opacity: 0; visibility: hidden;
+  transition: opacity .45s ease, visibility .45s;
+  user-select: none; cursor: pointer;
 }
-function enterNode(i){ let node=state.map[i]; if(node.done) return; node.done=true; if(!state.gameStarted){ state.gameStarted=true; render(); } switch(node.type){ case "戰鬥": spawnEnemy("normal"); break; case "精英": spawnEnemy("elite"); break; case "Boss": spawnEnemy("boss"); break; case "休息": heal(Math.floor(state.maxHp*.4)); log("🔥 休息恢復生命"); break; case "寶箱": let goldGain=40+Math.floor(Math.random()*50); state.gold+=goldGain; log(`💰 寶箱獲得 ${goldGain} 魂石`); if(Math.random()<0.25) gainRelic(); break; case "商店": openShop(); break; case "事件": let evt = Math.random(); if(evt<0.33){ let ch=prompt("祝福祭壇：1.+10最大生命 2.+10力量 3.+500石","1"); if(ch==="1"){ state.maxHp+=10; state.hp+=10; log("❤️ 最大生命+10"); } else if(ch==="2"){ state.strength+=10; log("💪 力量+10"); } else if(ch==="3"){ state.gold+=500; log("💰 獲得500石"); } } else if(evt<0.66){ let rc=copyCard(getNormalCards()[Math.floor(Math.random()*getNormalCards().length)]); let cc=copyCard(curseCardPool[Math.floor(Math.random()*curseCardPool.length)]); state.deck.push(rc); state.deck.push(cc); log(`🎁 詛咒寶箱：獲得${rc.name}，詛咒卡${cc.name}`); if(cc.effect) cc.effect(); } else { if(state.gold>=200){ state.gold-=200; if(Math.random()<0.5){ state.gold+=400; log("🎲 賭博勝利！+400石"); } else log("😭 賭博失敗 -200石"); } else log("魂石不足200，無法賭博"); } break; } render(); }
+.chest-overlay.show{ opacity: 1; visibility: visible; }
+
+.chest-stage{
+  position: relative;
+  width: min(88vw, 460px); height: min(88vw, 460px);
+  display: flex; align-items: center; justify-content: center;
+}
+
+.chest-rays{
+  position: absolute; left: 50%; top: 50%;
+  width: 760px; height: 760px;
+  margin-left: -380px; margin-top: -380px;
+  background: repeating-conic-gradient(from 0deg at 50% 50%,
+      rgba(255,228,145,.55) 0deg 3.5deg,
+      transparent 3.5deg 17deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0%, #000 18%, transparent 66%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0%, #000 18%, transparent 66%);
+  opacity: 0; pointer-events: none; z-index: 1;
+}
+.chest-rays.go{ animation: chestRaysGrow 1.7s cubic-bezier(.2,.7,.4,1) forwards; }
+@keyframes chestRaysGrow{
+  0%   { opacity: 0; transform: scale(.25) rotate(0deg); }
+  18%  { opacity: 1; }
+  65%  { opacity: .85; transform: scale(1.05) rotate(230deg); }
+  100% { opacity: 0; transform: scale(1.3) rotate(360deg); }
+}
+
+.chest-burst{
+  position: absolute; left: 50%; top: 50%;
+  width: 480px; height: 480px;
+  margin-left: -240px; margin-top: -240px;
+  border-radius: 50%; opacity: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle at 50% 50%,
+      rgba(255,255,240,1) 0%,
+      rgba(255,232,150,.95) 11%,
+      rgba(255,178,48,.6) 28%,
+      rgba(255,110,10,.2) 52%,
+      transparent 70%);
+}
+.chest-burst.go{ animation: chestBurstFlash 1.15s ease-out forwards; }
+@keyframes chestBurstFlash{
+  0%   { opacity: 0; transform: scale(.15); }
+  16%  { opacity: 1; transform: scale(1.02); }
+  50%  { opacity: .5; transform: scale(1.22); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+.chest-container{
+  position: relative; width: 220px; height: 235px;
+  perspective: 900px; transform: scale(0); opacity: 0; z-index: 5;
+}
+.chest-container.rise{ animation: chestRise .85s cubic-bezier(.34,1.56,.64,1) forwards; }
+@keyframes chestRise{
+  0%   { transform: scale(.1) translateY(80px); opacity: 0; }
+  55%  { transform: scale(1.1) translateY(-12px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.chest-shadow{
+  position: absolute; left: 50%; bottom: -26px;
+  transform: translateX(-50%);
+  width: 200px; height: 30px; border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,.7), transparent 70%);
+  filter: blur(6px); opacity: 0;
+  transition: opacity .6s ease; z-index: 0;
+}
+.chest-container.rise .chest-shadow{ opacity: 1; }
+
+.chest-inner{ position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.chest-inner.shake{ animation: chestShake .62s ease-in-out infinite; }
+.chest-inner.charge{ animation: chestCharge .34s ease-in-out; }
+@keyframes chestShake{
+  0%,100%{ transform: translateX(0) rotate(0deg); }
+  15%{ transform: translateX(-3px) rotate(-1.1deg); }
+  30%{ transform: translateX(3px) rotate(1.1deg); }
+  45%{ transform: translateX(-2px) rotate(-.7deg); }
+  60%{ transform: translateX(2px) rotate(.7deg); }
+  78%{ transform: translateX(-1px) rotate(-.35deg); }
+}
+@keyframes chestCharge{
+  0%  { transform: scale(1,1) translateY(0); }
+  25% { transform: scale(1.07,.93) translateY(5px); }
+  50% { transform: scale(.92,1.08) translateY(-6px); }
+  75% { transform: scale(1.05,.95) translateY(3px); }
+  100%{ transform: scale(1,1) translateY(0); }
+}
+
+.chest-base{
+  position: absolute; left: 0; bottom: 0;
+  width: 220px; height: 130px;
+  border-radius: 5px 5px 10px 10px;
+  background: linear-gradient(180deg, #8a5528 0%, #6d3f1d 32%, #4b2a12 68%, #2a1508 100%);
+  box-shadow:
+    inset 0 0 0 3px #d9a94d,
+    inset 0 16px 24px rgba(255,214,130,.16),
+    inset 0 -20px 34px rgba(0,0,0,.68),
+    0 18px 40px rgba(0,0,0,.65);
+  z-index: 3;
+}
+.chest-planks{
+  position: absolute; inset: 3px; border-radius: 4px 4px 8px 8px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 2px, transparent 2px 44px),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 32px);
+  pointer-events: none;
+}
+.chest-band{
+  position: absolute; top: 0; bottom: 0; width: 22px;
+  background: linear-gradient(90deg, #7d5a10 0%, #f6dc86 28%, #cf9f30 52%, #8a6515 78%, #6a4a0c 100%);
+  box-shadow: 0 0 12px rgba(255,205,90,.45), inset 0 0 8px rgba(0,0,0,.4);
+  z-index: 4;
+}
+.chest-base .chest-band{ border-radius: 0 0 8px 8px; }
+.chest-band.band-a{ left: 24px; }
+.chest-band.band-b{ right: 24px; }
+
+.chest-inner-light{
+  position: absolute; left: 10px; right: 10px; top: 0; height: 46px;
+  border-radius: 50%; filter: blur(5px);
+  background: radial-gradient(ellipse at 50% 100%,
+      rgba(255,240,170,.98) 0%, rgba(255,195,60,.7) 40%, rgba(255,150,20,0) 78%);
+  opacity: 0; transform: scale(.6);
+  transition: opacity .45s ease .3s, transform .6s ease .3s;
+  z-index: 2; pointer-events: none;
+}
+.chest-container.opened .chest-inner-light{ opacity: 1; transform: scale(1); }
+
+.chest-lock{
+  position: absolute; left: 50%; bottom: 44px;
+  transform: translateX(-50%);
+  width: 50px; height: 58px; border-radius: 8px;
+  background: linear-gradient(180deg, #ffeaa0 0%, #e6bc46 34%, #b08318 68%, #6f4d08 100%);
+  box-shadow:
+    inset 0 0 0 2px #6b4a10,
+    inset 0 4px 8px rgba(255,255,255,.6),
+    inset 0 -8px 14px rgba(0,0,0,.4),
+    0 0 20px rgba(255,205,80,.8);
+  z-index: 6;
+}
+.chest-lock::before{
+  content: ''; position: absolute; left: 50%; top: 20px;
+  transform: translateX(-50%);
+  width: 13px; height: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5b3b10, #120802);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.9);
+}
+.chest-lock::after{
+  content: ''; position: absolute; left: 50%; top: 30px;
+  transform: translateX(-50%);
+  width: 8px; height: 17px;
+  clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, #4a2c0a, #0d0601);
+}
+
+.chest-lid{
+  position: absolute; left: 0; top: 0;
+  width: 220px; height: 110px;
+  transform-origin: 50% 100%;
+  transition: transform 1s cubic-bezier(.36,.86,.28,1);
+  z-index: 8; transform-style: preserve-3d; overflow: hidden;
+  border-radius: 110px 110px 5px 5px / 76px 76px 5px 5px;
+}
+.chest-lid-face{
+  position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(180deg, #a86e34 0%, #7e4d21 38%, #5c3517 72%, #381f0b 100%);
+  box-shadow:
+    inset 0 0 0 3px #d9a94d,
+    inset 0 12px 20px rgba(255,215,130,.22),
+    inset 0 -14px 24px rgba(0,0,0,.55),
+    0 -8px 24px rgba(0,0,0,.45);
+}
+.chest-lid-band{
+  position: absolute; top: 4px; bottom: 0; width: 22px;
+  background: linear-gradient(90deg, #7d5a10 0%, #f6dc86 28%, #cf9f30 52%, #8a6515 78%, #6a4a0c 100%);
+  box-shadow: 0 0 12px rgba(255,205,90,.4), inset 0 0 8px rgba(0,0,0,.4);
+  z-index: 2;
+}
+.chest-lid-band.band-a{ left: 24px; }
+.chest-lid-band.band-b{ right: 24px; }
+.chest-lid.open{ transform: rotateX(-118deg); }
+
+.chest-particle-layer{
+  position: absolute; left: 50%; top: 50%;
+  width: 0; height: 0; z-index: 30; pointer-events: none;
+}
+.chest-coin{
+  position: absolute; left: 0; top: 0;
+  width: 15px; height: 15px; margin: -7px 0 0 -7px;
+  border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle at 34% 28%, #fffde0 0%, #ffdf6b 32%, #e8b02e 62%, #9a6c10 100%);
+  box-shadow: 0 0 12px rgba(255,205,80,.95), 0 0 24px rgba(255,170,30,.5);
+  animation: chestCoinFly var(--dur, 1s) cubic-bezier(.12,.62,.36,1) var(--delay, 0s) forwards;
+}
+.chest-coin.gem{
+  width: 13px; height: 13px; border-radius: 3px;
+  background: linear-gradient(135deg, #b6f0ff 0%, #4fc3f7 40%, #1565c0 100%);
+  box-shadow: 0 0 14px rgba(100,220,255,.95);
+}
+@keyframes chestCoinFly{
+  0%   { opacity: 1; transform: translate(0,0) scale(.4) rotate(0deg); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(var(--sc,1)) rotate(var(--rot,360deg)); }
+}
+
+.chest-prompt{
+  margin-top: 8px; font-size: 17px; letter-spacing: 3px;
+  color: #f7dc95; text-shadow: 0 0 16px rgba(255,200,80,.8);
+  transition: opacity .35s ease; z-index: 40;
+}
+.chest-prompt.pulse{ animation: chestPromptPulse 1.5s ease-in-out infinite; }
+@keyframes chestPromptPulse{
+  0%,100%{ opacity: .55; transform: translateY(0) scale(1); }
+  50%    { opacity: 1;   transform: translateY(-2px) scale(1.045); }
+}
+
+.chest-rewards{
+  display: flex; flex-direction: column; align-items: center;
+  gap: 10px; margin-top: 14px; min-height: 4px; z-index: 40;
+}
+.chest-reward-line{
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 24px; border-radius: 999px;
+  border: 1px solid rgba(255,205,90,.45);
+  background: linear-gradient(180deg, rgba(72,46,18,.88), rgba(26,15,6,.92));
+  box-shadow: 0 0 26px rgba(255,190,60,.28), inset 0 0 18px rgba(255,190,60,.12);
+  font-size: 16px; color: #f8ecc9;
+  opacity: 0; transform: translateY(16px) scale(.88);
+  animation: chestRewardIn .62s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes chestRewardIn{ to { opacity: 1; transform: translateY(0) scale(1); } }
+.chest-reward-line .rw-ico{ font-size: 19px; }
+.chest-reward-line .rw-label{ color: #b9a175; font-size: 13px; letter-spacing: 1px; }
+.chest-reward-line .rw-amount{
+  font-size: 20px; font-weight: 700; color: #ffd75e; min-width: 62px;
+  text-shadow: 0 0 14px rgba(255,190,60,.85);
+}
+.chest-reward-line.relic-line{
+  border-color: rgba(168,110,255,.55);
+  box-shadow: 0 0 26px rgba(150,90,255,.32), inset 0 0 18px rgba(150,90,255,.14);
+}
+.chest-reward-line.relic-line .rw-name{
+  color: #d5b3ff; font-weight: 700;
+  text-shadow: 0 0 14px rgba(160,100,255,.85);
+}
+        `;
+        document.head.appendChild(style);
+
+        const ov = document.createElement('div');
+        ov.className = 'chest-overlay';
+        ov.id = 'chestOverlay';
+        ov.innerHTML = `
+            <div class="chest-stage">
+                <div class="chest-rays" id="chestRays"></div>
+                <div class="chest-burst" id="chestBurst"></div>
+                <div class="chest-container" id="chestContainer">
+                    <div class="chest-inner" id="chestInner">
+                        <div class="chest-lid" id="chestLid">
+                            <div class="chest-lid-face"></div>
+                            <div class="chest-lid-band band-a"></div>
+                            <div class="chest-lid-band band-b"></div>
+                        </div>
+                        <div class="chest-base">
+                            <div class="chest-planks"></div>
+                            <div class="chest-inner-light"></div>
+                            <div class="chest-band band-a"></div>
+                            <div class="chest-band band-b"></div>
+                            <div class="chest-lock"></div>
+                        </div>
+                    </div>
+                    <div class="chest-shadow"></div>
+                </div>
+                <div class="chest-particle-layer" id="chestParticles"></div>
+            </div>
+            <div class="chest-prompt" id="chestPrompt">點擊開啟寶箱</div>
+            <div class="chest-rewards" id="chestRewards"></div>
+        `;
+        document.body.appendChild(ov);
+
+        this.overlay   = ov;
+        this.container = ov.querySelector('#chestContainer');
+        this.inner     = ov.querySelector('#chestInner');
+        this.lid       = ov.querySelector('#chestLid');
+        this.burst     = ov.querySelector('#chestBurst');
+        this.rays      = ov.querySelector('#chestRays');
+        this.prompt    = ov.querySelector('#chestPrompt');
+        this.rewards   = ov.querySelector('#chestRewards');
+        this.particles = ov.querySelector('#chestParticles');
+
+        ov.addEventListener('click', () => this.onClick());
+    },
+
+    play(cfg) {
+        this.build();
+        this._cfg = cfg || {};
+        this._opened = false;
+        this._canClose = false;
+
+        // 重置所有元素狀態
+        this.container.className = 'chest-container';
+        this.inner.className     = 'chest-inner';
+        this.lid.className       = 'chest-lid';
+        this.burst.className     = 'chest-burst';
+        this.rays.className      = 'chest-rays';
+        this.prompt.className    = 'chest-prompt';
+        this.prompt.textContent  = '點擊開啟寶箱';
+        this.prompt.style.opacity = '1';
+        this.rewards.innerHTML   = '';
+        this.particles.innerHTML = '';
+
+        const ov = this.overlay;
+        ov.classList.add('show');
+        void ov.offsetWidth; // 強制重排，讓動畫重新觸發
+
+        // 寶箱升起
+        this.container.classList.add('rise');
+
+        // 升起後開始輕輕搖晃 + 提示脈動
+        setTimeout(() => { if (!this._opened) this.inner.classList.add('shake'); }, 780);
+        setTimeout(() => { if (!this._opened) this.prompt.classList.add('pulse'); }, 900);
+    },
+
+    onClick() {
+        if (!this._opened) { this.open(); return; }
+        if (!this._canClose) return;
+        this.close();
+    },
+
+    open() {
+        if (this._opened) return;
+        this._opened = true;
+        const cfg = this._cfg;
+
+        this.inner.classList.remove('shake');
+        this.prompt.classList.remove('pulse');
+        this.prompt.style.opacity = '0';
+
+        // ① 蓄力
+        this.inner.classList.add('charge');
+
+        // ② 開蓋 + 光爆 + 金幣噴發
+        setTimeout(() => {
+            this.inner.classList.remove('charge');
+            this.lid.classList.add('open');
+            this.container.classList.add('opened');
+            this.burst.classList.add('go');
+            this.rays.classList.add('go');
+            this.spawnCoins();
+        }, 330);
+
+        // ③ 開蓋後才真正發獎勵，並逐件揭示
+        setTimeout(() => {
+            if (typeof cfg.onApply === 'function') cfg.onApply();
+            const revealMs = this.showRewards(cfg.gold || 0, cfg.relic || null);
+
+            // ④ 全部獎勵跳完後才允許關閉
+            setTimeout(() => {
+                this._canClose = true;
+                this.prompt.textContent = '點擊任意處繼續 ▸';
+                this.prompt.style.opacity = '1';
+                this.prompt.classList.add('pulse');
+            }, revealMs + 350);
+        }, 820);
+    },
+
+    close() {
+        if (!this._opened || !this._canClose) return;
+        this._canClose = false;
+        const cfg = this._cfg;
+        this.overlay.classList.remove('show');
+        setTimeout(() => {
+            this._opened = false;
+            this._cfg = null;
+            if (cfg && typeof cfg.onDone === 'function') cfg.onDone();
+        }, 500);
+    },
+
+    spawnCoins() {
+        const layer = this.particles;
+        for (let i = 0; i < 34; i++) {
+            const p = document.createElement('div');
+            p.className = 'chest-coin' + (i % 5 === 0 ? ' gem' : '');
+            const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.35;
+            const dist  = 90 + Math.random() * 230;
+            p.style.setProperty('--tx', (Math.cos(angle) * dist).toFixed(1) + 'px');
+            p.style.setProperty('--ty', (Math.sin(angle) * dist).toFixed(1) + 'px');
+            p.style.setProperty('--rot', (Math.random() * 900 - 450).toFixed(0) + 'deg');
+            p.style.setProperty('--delay', (Math.random() * 0.16).toFixed(2) + 's');
+            p.style.setProperty('--dur', (0.85 + Math.random() * 0.7).toFixed(2) + 's');
+            p.style.setProperty('--sc', (0.6 + Math.random() * 0.9).toFixed(2));
+            layer.appendChild(p);
+            setTimeout(() => p.remove(), 2400);
+        }
+    },
+
+    showRewards(gold, relic) {
+        const box = this.rewards;
+        box.innerHTML = '';
+        const STEP = 560;
+
+        const items = ['gold'];
+        if (relic) items.push('relic');
+
+        items.forEach((type, i) => {
+            setTimeout(() => {
+                if (type === 'gold') {
+                    const line = document.createElement('div');
+                    line.className = 'chest-reward-line gold-line';
+                    line.innerHTML = '<span class="rw-ico">💰</span><span class="rw-label">魂石</span><span class="rw-amount">+0</span>';
+                    box.appendChild(line);
+
+                    const amountEl = line.querySelector('.rw-amount');
+                    let cur = 0;
+                    const step = Math.max(1, Math.ceil(gold / 26));
+                    const timer = setInterval(() => {
+                        cur += step;
+                        if (cur >= gold) { cur = gold; clearInterval(timer); }
+                        amountEl.textContent = '+' + cur;
+                    }, 28);
+                } else if (type === 'relic') {
+                    const line = document.createElement('div');
+                    line.className = 'chest-reward-line relic-line';
+                    line.innerHTML = '<span class="rw-ico">🧿</span><span class="rw-label">遺物</span><span class="rw-name">' + relic.name + '</span>';
+                    box.appendChild(line);
+                }
+            }, i * STEP);
+        });
+
+        return items.length * STEP;
+    }
+};
+// ==========================================
+// 🎭 事件系統 - 超精緻動畫（祭壇 / 詛咒寶箱 / 賭局）
+// ==========================================
+const EventAnimation = {
+    _built: false,
+    _interactable: false,
+    _canClose: false,
+    _cfg: null,
+
+    build() {
+        if (this._built) return;
+        this._built = true;
+
+        const style = document.createElement('style');
+        style.id = 'event-anim-style';
+        style.textContent = `
+.event-overlay{
+  position: fixed; inset: 0; z-index: 200000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 38%, rgba(40,22,60,.97) 0%, rgba(10,6,14,.99) 60%, #000 100%);
+  opacity: 0; visibility: hidden;
+  transition: opacity .45s ease, visibility .45s;
+  user-select: none; overflow-y: auto;
+}
+.event-overlay.show{ opacity: 1; visibility: visible; }
+
+.event-panel{
+  position: relative;
+  width: min(94vw, 560px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 32px 28px 30px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(44,28,58,.97) 0%, rgba(20,12,24,.985) 100%);
+  border: 1px solid rgba(190,140,255,.35);
+  box-shadow:
+    0 0 0 1px rgba(255,215,130,.08),
+    0 0 80px rgba(140,80,255,.28),
+    inset 0 0 50px rgba(140,80,255,.08);
+  transform: translateY(46px) scale(.92);
+  opacity: 0;
+  transition: transform .55s cubic-bezier(.34,1.56,.64,1), opacity .55s ease;
+}
+.event-panel.in{ transform: translateY(0) scale(1); opacity: 1; }
+
+.event-emblem{
+  font-size: 64px; text-align: center; line-height: 1;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 0 22px rgba(255,200,100,.65));
+  animation: eventEmblemFloat 3s ease-in-out infinite;
+}
+@keyframes eventEmblemFloat{
+  0%,100%{ transform: translateY(0) rotate(-3deg); }
+  50%    { transform: translateY(-6px) rotate(3deg); }
+}
+
+.event-title{
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-size: 26px; letter-spacing: 3px;
+  color: #f7dc95;
+  margin: 0 0 8px;
+  text-shadow: 0 0 22px rgba(255,200,80,.6);
+}
+
+.event-desc{
+  text-align: center;
+  font-size: 15px; line-height: 1.65;
+  color: #c9b8d9;
+  margin: 0 0 24px;
+  min-height: 22px;
+  transition: color .35s ease;
+}
+.event-desc.win-text{ color: #7dffa1; text-shadow: 0 0 16px rgba(120,255,160,.65); }
+.event-desc.lose-text{ color: #ff8080; text-shadow: 0 0 16px rgba(255,120,120,.55); }
+
+.event-body{
+  display: flex; flex-direction: column; align-items: center;
+  gap: 16px;
+}
+
+.event-options{ display: flex; flex-direction: column; gap: 12px; width: 100%; }
+
+.event-option{
+  position: relative;
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(64,40,94,.88), rgba(28,16,38,.92));
+  border: 1px solid rgba(190,140,255,.28);
+  color: #f0e0ff;
+  cursor: pointer;
+  font-family: inherit;
+  opacity: 0; transform: translateY(14px);
+  animation: eventOptionIn .5s cubic-bezier(.34,1.56,.64,1) forwards;
+  transition: all .28s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes eventOptionIn{ to{ opacity: 1; transform: translateY(0); } }
+.event-option:hover:not(.faded):not(.chosen){
+  transform: translateY(-2px) scale(1.02);
+  border-color: rgba(255,205,100,.6);
+  background: linear-gradient(135deg, rgba(84,54,114,.92), rgba(38,22,50,.95));
+  box-shadow: 0 8px 30px rgba(255,200,80,.25), inset 0 0 24px rgba(255,200,80,.08);
+}
+.event-option.faded{ opacity: .2; pointer-events: none; filter: grayscale(.65); }
+.event-option.chosen{
+  border-color: rgba(255,215,130,.95);
+  box-shadow: 0 0 42px rgba(255,200,80,.6), inset 0 0 28px rgba(255,200,80,.18);
+}
+.event-option.resolved{ animation: eventOptionResolve .55s ease forwards; }
+@keyframes eventOptionResolve{ 50%{ transform: scale(1.09); } 100%{ transform: scale(1); } }
+.event-option .opt-icon{ font-size: 30px; line-height: 1; }
+.event-option .opt-label{ flex: 1; text-align: left; font-size: 17px; font-weight: 600; }
+.event-option .opt-value{ font-size: 13.5px; color: #ffd75e; text-shadow: 0 0 12px rgba(255,200,80,.6); white-space: nowrap; }
+
+.event-seal{
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, rgba(128,44,190,.55), rgba(30,10,50,.92));
+  border: 2px solid rgba(190,100,255,.55);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; margin: 8px auto;
+  cursor: pointer; font-family: inherit;
+  color: #d5b3ff;
+  box-shadow: 0 0 40px rgba(160,80,255,.5), inset 0 0 30px rgba(160,80,255,.3);
+  animation: sealPulse 2s ease-in-out infinite;
+  transition: box-shadow .3s ease, transform .3s ease;
+}
+.event-seal:hover{ box-shadow: 0 0 62px rgba(180,100,255,.75); transform: scale(1.04); }
+@keyframes sealPulse{ 0%,100%{ transform: scale(1); } 50%{ transform: scale(1.035); } }
+.event-seal .seal-rune{ font-size: 46px; line-height: 1; animation: sealRuneSpin 9s linear infinite; }
+@keyframes sealRuneSpin{ to{ transform: rotate(360deg); } }
+.event-seal .seal-text{ font-size: 13px; letter-spacing: 2px; }
+.event-seal.breaking{
+  animation: sealBreak .75s cubic-bezier(.6,-.25,.7,1.15) forwards;
+  pointer-events: none;
+}
+@keyframes sealBreak{
+  0%  { transform: scale(1); opacity: 1; filter: brightness(1); }
+  28% { transform: scale(1.2); filter: brightness(2); }
+  60% { transform: scale(.55) rotate(22deg); opacity: .6; filter: blur(2px) brightness(1.6); }
+  100%{ transform: scale(0) rotate(65deg); opacity: 0; }
+}
+
+.event-reveal{
+  display: flex; gap: 18px; justify-content: center; flex-wrap: wrap;
+  width: 100%;
+}
+.reveal-card-holder{
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  opacity: 0; transform: translateY(32px) scale(.7) rotate(-8deg);
+  animation: revealCardIn .68s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes revealCardIn{ to{ opacity: 1; transform: translateY(0) scale(1) rotate(0); } }
+.reveal-card-holder.curse{
+  animation: revealCardInCurse .72s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes revealCardInCurse{
+  0%  { opacity: 0; transform: translateY(-34px) scale(.7); filter: hue-rotate(300deg) brightness(.55); }
+  60% { filter: hue-rotate(0deg) brightness(1.25); }
+  100%{ opacity: 1; transform: translateY(0) scale(1); }
+}
+.reveal-card-holder .reveal-label{
+  font-size: 12px; letter-spacing: 2px; padding: 3px 14px;
+  border-radius: 999px;
+}
+.reveal-card-holder.good .reveal-label{
+  color: #7dffa1; border: 1px solid rgba(120,255,160,.5);
+  box-shadow: 0 0 16px rgba(120,255,160,.45);
+}
+.reveal-card-holder.curse .reveal-label{
+  color: #ff8080; border: 1px solid rgba(255,120,120,.5);
+  box-shadow: 0 0 16px rgba(255,120,120,.45);
+}
+
+.gamble-arena{
+  display: flex; align-items: center; justify-content: center; gap: 22px;
+  width: 100%; padding: 6px 0;
+}
+.gamble-side{ display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.gamble-label{ font-size: 13px; letter-spacing: 2px; color: #b9a175; }
+.gamble-side.my-side .gamble-label{ color: #7dcfff; text-shadow: 0 0 12px rgba(125,207,255,.5); }
+.gamble-side.abyss-side .gamble-label{ color: #ff8080; text-shadow: 0 0 12px rgba(255,128,128,.5); }
+.gamble-vs{
+  font-family: 'Cinzel', serif; font-size: 22px;
+  color: #f7dc95; text-shadow: 0 0 18px rgba(255,200,80,.8);
+  opacity: .85;
+}
+.dice{
+  width: 92px; height: 92px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 78px; line-height: 1;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(62,40,84,.92), rgba(20,12,28,.96));
+  border: 2px solid rgba(190,140,255,.4);
+  box-shadow: 0 0 30px rgba(140,80,255,.3), inset 0 0 20px rgba(0,0,0,.55);
+  color: #f0e0ff;
+  transition: border-color .3s ease, box-shadow .3s ease, color .3s ease;
+}
+.dice.rolling{ animation: diceRoll .12s linear infinite; }
+@keyframes diceRoll{
+  0%,100%{ transform: rotate(0) scale(1); }
+  50%    { transform: rotate(6deg) scale(1.06); }
+}
+.dice.win{
+  border-color: rgba(120,255,160,.8);
+  box-shadow: 0 0 55px rgba(120,255,160,.75), inset 0 0 24px rgba(120,255,160,.3);
+  color: #7dffa1;
+  animation: diceWin .75s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes diceWin{
+  0%  { transform: scale(1) rotate(0); }
+  40% { transform: scale(1.28) rotate(-7deg); }
+  100%{ transform: scale(1) rotate(0); }
+}
+.dice.lose{
+  border-color: rgba(255,120,120,.7);
+  box-shadow: 0 0 44px rgba(255,120,120,.55), inset 0 0 24px rgba(255,120,120,.2);
+  color: #ff8080;
+  animation: diceLose .6s ease;
+}
+@keyframes diceLose{
+  0%,100%{ transform: translateX(0); }
+  20%{ transform: translateX(-8px); }
+  40%{ transform: translateX(8px); }
+  60%{ transform: translateX(-5px); }
+  80%{ transform: translateX(5px); }
+}
+
+.event-btn{
+  padding: 12px 36px;
+  font-size: 17px; font-weight: 600; letter-spacing: 1px;
+  font-family: inherit;
+  border-radius: 12px;
+  border: 1px solid rgba(255,205,100,.6);
+  background: linear-gradient(180deg, rgba(122,82,30,.9), rgba(60,36,10,.95));
+  color: #ffe9b0;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(255,200,80,.3), inset 0 0 18px rgba(255,200,80,.1);
+  transition: all .25s cubic-bezier(.34,1.56,.64,1);
+}
+.event-btn:hover:not(:disabled){
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 0 42px rgba(255,200,80,.62);
+}
+.event-btn:disabled{ opacity: .55; cursor: default; }
+
+.event-burst-layer{
+  position: fixed; width: 0; height: 0;
+  z-index: 250000; pointer-events: none;
+}
+.event-particle{
+  position: absolute; left: 0; top: 0;
+  width: 8px; height: 8px; margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #ffd75e 40%, #ff9a2e 80%, transparent 100%);
+  box-shadow: 0 0 10px rgba(255,200,80,.95);
+  animation: eventParticleFly .9s cubic-bezier(.2,.6,.4,1) forwards;
+}
+@keyframes eventParticleFly{
+  0%  { opacity: 1; transform: translate(0,0) scale(1); }
+  100%{ opacity: 0; transform: translate(var(--tx), var(--ty)) scale(.3); }
+}
+        `;
+        document.head.appendChild(style);
+
+        const ov = document.createElement('div');
+        ov.className = 'event-overlay';
+        ov.id = 'eventOverlay';
+        ov.innerHTML = `
+            <div class="event-panel" id="eventPanel">
+                <div class="event-emblem" id="eventEmblem"></div>
+                <h2 class="event-title" id="eventTitle"></h2>
+                <p class="event-desc" id="eventDesc"></p>
+                <div class="event-body" id="eventBody"></div>
+            </div>
+        `;
+        document.body.appendChild(ov);
+
+        this.overlay = ov;
+        this.panel   = ov.querySelector('#eventPanel');
+        this.emblem  = ov.querySelector('#eventEmblem');
+        this.titleEl = ov.querySelector('#eventTitle');
+        this.descEl  = ov.querySelector('#eventDesc');
+        this.bodyEl  = ov.querySelector('#eventBody');
+
+        ov.addEventListener('click', (e) => {
+            if (e.target === ov && this._canClose) this._finishAndClose();
+        });
+    },
+
+    play(cfg) {
+        this.build();
+        this._cfg = cfg;
+        this._interactable = false;
+        this._canClose = false;
+
+        this.panel.classList.remove('in');
+        this.emblem.textContent = '';
+        this.titleEl.textContent = '';
+        this.descEl.textContent = '';
+        this.descEl.className = 'event-desc';
+        this.bodyEl.innerHTML = '';
+
+        this.overlay.classList.add('show');
+        void this.panel.offsetWidth;
+        setTimeout(() => this.panel.classList.add('in'), 40);
+        setTimeout(() => { this._interactable = true; }, 420);
+
+        const type = cfg && cfg.type;
+        if (type === 'altar')       this._playAltar();
+        else if (type === 'curse')  this._playCurse();
+        else if (type === 'gamble') this._playGamble();
+    },
+
+    _finishAndClose() {
+        if (!this._canClose) return;
+        this._canClose = false;
+        this._interactable = false;
+        this.panel.classList.remove('in');
+        setTimeout(() => {
+            this.overlay.classList.remove('show');
+            const done = this._cfg && this._cfg.onDone;
+            this._cfg = null;
+            if (done) setTimeout(done, 260);
+        }, 350);
+    },
+
+    // ---------- 祝福祭壇 ----------
+    _playAltar() {
+        this.emblem.textContent = '🏛️';
+        this.titleEl.textContent = '祝福祭壇';
+        this.descEl.textContent = '神聖的光芒籠罩著你，選擇一項祝福吧。';
+
+        const opts = [
+            { icon: '❤️', label: '生命祝福', value: '最大生命 +10', key: 'hp' },
+            { icon: '💪', label: '力量祝福', value: '力量 +10',     key: 'str' },
+            { icon: '💰', label: '財富祝福', value: '魂石 +500',    key: 'gold' }
+        ];
+
+        const wrap = document.createElement('div');
+        wrap.className = 'event-options';
+        this.bodyEl.innerHTML = '';
+        this.bodyEl.appendChild(wrap);
+
+        opts.forEach((opt, i) => {
+            const card = document.createElement('button');
+            card.className = 'event-option';
+            card.style.animationDelay = (i * 0.08) + 's';
+            card.innerHTML = `
+                <div class="opt-icon">${opt.icon}</div>
+                <div class="opt-label">${opt.label}</div>
+                <div class="opt-value">${opt.value}</div>
+            `;
+            card.onclick = (e) => {
+                e.stopPropagation();
+                if (!this._interactable) return;
+                this._interactable = false;
+
+                wrap.querySelectorAll('.event-option').forEach(c => c.classList.add('faded'));
+                card.classList.remove('faded');
+                card.classList.add('chosen');
+
+                if (opt.key === 'hp')   { state.maxHp += 10; state.hp += 10; log('❤️ 最大生命 +10'); }
+                if (opt.key === 'str')  { state.strength += 10; log('💪 力量 +10'); }
+                if (opt.key === 'gold') { state.gold += 500; log('💰 獲得 500 魂石'); }
+                render();
+
+                this._burst(card);
+
+                setTimeout(() => {
+                    card.classList.add('resolved');
+                    this.descEl.textContent = '祝福已降臨……點擊任意處繼續';
+                    this._canClose = true;
+                }, 720);
+            };
+            wrap.appendChild(card);
+        });
+    },
+
+    // ---------- 詛咒寶箱 ----------
+    _playCurse() {
+        this.emblem.textContent = '🎁';
+        this.titleEl.textContent = '詛咒寶箱';
+        this.descEl.textContent = '一個散發著不祥氣息的寶箱……打開它，會得到什麼？';
+
+        const rewardPool = getNormalCards();
+        const rc = copyCard(rewardPool[Math.floor(Math.random() * rewardPool.length)]);
+
+        const ccOriginal = curseCardPool[Math.floor(Math.random() * curseCardPool.length)];
+        const cc = copyCard(ccOriginal);
+        cc.effect = ccOriginal.effect;
+
+        const seal = document.createElement('button');
+        seal.className = 'event-seal';
+        seal.innerHTML = '<div class="seal-rune">✦</div><div class="seal-text">點擊解開封印</div>';
+        this.bodyEl.innerHTML = '';
+        this.bodyEl.appendChild(seal);
+
+        seal.onclick = (e) => {
+            e.stopPropagation();
+            if (!this._interactable) return;
+            this._interactable = false;
+            seal.classList.add('breaking');
+            this.descEl.textContent = '詛咒的氣息湧出……';
+
+            setTimeout(() => {
+                this.bodyEl.innerHTML = '';
+                const revealWrap = document.createElement('div');
+                revealWrap.className = 'event-reveal';
+                this.bodyEl.appendChild(revealWrap);
+
+                // ① 獎勵卡
+                setTimeout(() => {
+                    this._spawnRevealCard(revealWrap, rc, '獎勵', 'good');
+                    state.deck.push(rc);
+                    if (!state.ownedCardNames.includes(rc.name)) state.ownedCardNames.push(rc.name);
+                    log(`🎁 獲得卡牌：${rc.name}`);
+                    render();
+                    this._burst(revealWrap.lastChild);
+                }, 160);
+
+                // ② 詛咒卡
+                setTimeout(() => {
+                    this._spawnRevealCard(revealWrap, cc, '詛咒', 'curse');
+                    state.deck.push(cc);
+                    if (cc.effect) cc.effect();
+                    log(`💀 獲得詛咒卡：${cc.name}`);
+                    render();
+                }, 880);
+
+                // ③ 允許關閉
+                setTimeout(() => {
+                    this.descEl.textContent = '命運已定……點擊任意處繼續';
+                    this._canClose = true;
+                }, 1650);
+            }, 720);
+        };
+    },
+
+    // ---------- 深淵賭局 ----------
+    _playGamble() {
+        this.emblem.textContent = '🎲';
+        this.titleEl.textContent = '深淵賭局';
+
+        if (state.gold < 200) {
+            this.descEl.textContent = '你的魂石不足 200，深淵拒絕了你的挑戰。';
+            this.bodyEl.innerHTML = '';
+            const btn = document.createElement('button');
+            btn.className = 'event-btn';
+            btn.textContent = '離開';
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                if (!this._interactable) return;
+                this._interactable = false;
+                this._canClose = true;
+                this._finishAndClose();
+            };
+            this.bodyEl.appendChild(btn);
+            return;
+        }
+
+        this.descEl.textContent = '押上 200 魂石，與深淵擲骰對決！';
+
+        const arena = document.createElement('div');
+        arena.className = 'gamble-arena';
+        arena.innerHTML = `
+            <div class="gamble-side my-side">
+                <div class="gamble-label">你</div>
+                <div class="dice" id="myDice">⚀</div>
+            </div>
+            <div class="gamble-vs">VS</div>
+            <div class="gamble-side abyss-side">
+                <div class="gamble-label">深淵</div>
+                <div class="dice" id="abyssDice">⚀</div>
+            </div>
+        `;
+        this.bodyEl.innerHTML = '';
+        this.bodyEl.appendChild(arena);
+
+        const btn = document.createElement('button');
+        btn.className = 'event-btn';
+        btn.textContent = '🎲 擲骰對決';
+        btn.style.marginTop = '22px';
+        this.bodyEl.appendChild(btn);
+
+        const myDice = arena.querySelector('#myDice');
+        const abyssDice = arena.querySelector('#abyssDice');
+        const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+
+        btn.onclick = (e) => {
+            e.stopPropagation();
+            if (!this._interactable) return;
+            this._interactable = false;
+            btn.disabled = true;
+            btn.textContent = '擲骰中...';
+
+            state.gold -= 200;
+            render();
+
+            myDice.classList.add('rolling');
+            abyssDice.classList.add('rolling');
+            const rollTimer = setInterval(() => {
+                myDice.textContent = faces[Math.floor(Math.random() * 6)];
+                abyssDice.textContent = faces[Math.floor(Math.random() * 6)];
+            }, 80);
+
+            setTimeout(() => {
+                clearInterval(rollTimer);
+                myDice.classList.remove('rolling');
+                abyssDice.classList.remove('rolling');
+
+                const isWin = Math.random() < 0.5;
+                let myRoll, abyssRoll;
+                if (isWin) {
+                    myRoll   = 5 + Math.floor(Math.random() * 2); // 5~6
+                    abyssRoll = 1 + Math.floor(Math.random() * 4); // 1~4
+                } else {
+                    abyssRoll = 5 + Math.floor(Math.random() * 2);
+                    myRoll    = 1 + Math.floor(Math.random() * 4);
+                }
+
+                myDice.textContent = faces[myRoll - 1];
+                abyssDice.textContent = faces[abyssRoll - 1];
+
+                if (isWin) {
+                    myDice.classList.add('win');
+                    abyssDice.classList.add('lose');
+                    state.gold += 400;
+                    log('🎲 賭博勝利！+400 魂石');
+                    this.descEl.textContent = `你擲出 ${myRoll} 點，深淵擲出 ${abyssRoll} 點 —— 勝利！+400 魂石！`;
+                    this.descEl.classList.add('win-text');
+                } else {
+                    myDice.classList.add('lose');
+                    abyssDice.classList.add('win');
+                    log('😭 賭博失敗 -200 魂石');
+                    this.descEl.textContent = `你擲出 ${myRoll} 點，深淵擲出 ${abyssRoll} 點 —— 失敗…… -200 魂石`;
+                    this.descEl.classList.add('lose-text');
+                }
+                render();
+
+                setTimeout(() => {
+                    this.descEl.textContent += '（點擊任意處繼續）';
+                    this._canClose = true;
+                }, 950);
+            }, 1700);
+        };
+    },
+
+    _spawnRevealCard(wrap, card, label, cls) {
+        const holder = document.createElement('div');
+        holder.className = 'reveal-card-holder ' + cls;
+        holder.innerHTML = `
+            <div class="reveal-label">${label}</div>
+            <div class="card ${card.rarity}">${cardHtml(card)}</div>
+        `;
+        wrap.appendChild(holder);
+    },
+
+    _burst(el) {
+        if (!el || !el.getBoundingClientRect) return;
+        const r = el.getBoundingClientRect();
+        const layer = document.createElement('div');
+        layer.className = 'event-burst-layer';
+        layer.style.left = (r.left + r.width / 2) + 'px';
+        layer.style.top  = (r.top  + r.height / 2) + 'px';
+        document.body.appendChild(layer);
+
+        for (let i = 0; i < 18; i++) {
+            const p = document.createElement('div');
+            p.className = 'event-particle';
+            const angle = Math.random() * Math.PI * 2;
+            const dist  = 40 + Math.random() * 110;
+            p.style.setProperty('--tx', (Math.cos(angle) * dist).toFixed(0) + 'px');
+            p.style.setProperty('--ty', (Math.sin(angle) * dist).toFixed(0) + 'px');
+            p.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's';
+            layer.appendChild(p);
+        }
+        setTimeout(() => layer.remove(), 1100);
+    }
+};
+
+function enterNode(i){
+    let node = state.map[i];
+    if(node.done) return;
+    node.done = true;
+    if(!state.gameStarted){ state.gameStarted = true; render(); }
+    switch(node.type){
+        case "戰鬥": spawnEnemy("normal"); break;
+        case "精英": spawnEnemy("elite"); break;
+        case "Boss": spawnEnemy("boss"); break;
+        case "休息": heal(Math.floor(state.maxHp*.4)); log("🔥 休息恢復生命"); break;
+        case "寶箱":
+            (function(){
+                let goldGain = 40 + Math.floor(Math.random() * 50);
+
+                // 先抽好遺物，動畫展示後再實際加入
+                let relicCandidate = null;
+                if (Math.random() < 0.25) {
+                    let available = relicPool.filter(r => !state.relics.some(ex => ex.name === r.name));
+                    if (available.length > 0) {
+                        let totalWeight = available.reduce((s, r) => s + (r.weight || 1), 0);
+                        let rand = Math.random() * totalWeight, accum = 0;
+                        for (let r of available) {
+                            accum += (r.weight || 1);
+                            if (rand <= accum) { relicCandidate = r; break; }
+                        }
+                        if (!relicCandidate) relicCandidate = available[0];
+                    }
+                }
+
+                ChestAnimation.play({
+                    gold: goldGain,
+                    relic: relicCandidate,
+                    onApply: function() {
+                        state.gold += goldGain;
+                        log(`💰 寶箱獲得 ${goldGain} 魂石`);
+                        if (relicCandidate) {
+                            state.relics.push(relicCandidate);
+                            if (relicCandidate.onGet) relicCandidate.onGet();
+                            log(`🧿 獲得遺物：${relicCandidate.name}（${relicCandidate.rarity}）`);
+                        }
+                        render();
+                    }
+                });
+            })();
+            break;
+        case "商店": openShop(); break;
+        case "事件":
+            (function(){
+                const evt = Math.random();
+                const eventType = evt < 0.33 ? 'altar' : (evt < 0.66 ? 'curse' : 'gamble');
+                EventAnimation.play({
+                    type: eventType,
+                    onDone: () => render()
+                });
+            })();
+            break;
+    }
+    render();
+}
 function saveGame(){ localStorage.setItem("abyss_rune_final",JSON.stringify(state)); log("💾 已存檔"); }
 function loadGame(){ 
     let raw = localStorage.getItem("abyss_rune_final"); 
@@ -916,16 +1998,6 @@ document.getElementById("map").innerHTML=mapHtml;
     let hiddenBtnDiv=document.getElementById("hiddenJobBtn"); if(state.floor>=50 && state.evolutionPoints>=5 && !(state.job==="paladin"||state.job==="ranger"||state.job==="vampire")){ hiddenBtnDiv.innerHTML=`<button class="btn evolution-btn" onclick="unlockHiddenJob('paladin')">⚔️ 解鎖聖騎士 (5點)</button><button class="btn evolution-btn" onclick="unlockHiddenJob('ranger')">🏹 解鎖遊俠 (5點)</button><button class="btn evolution-btn" onclick="unlockHiddenJob('vampire')">🦇 解鎖吸血鬼 (5點)</button>`; } else { hiddenBtnDiv.innerHTML=""; }
     let unlockBtn = document.getElementById("unlockEquipmentBtn"); if(state.floor >= 100 && !state.equipmentUnlocked){ unlockBtn.style.display = "inline-block"; } else { unlockBtn.style.display = "none"; }
     let equipStatusDiv = document.getElementById("equipStatus"); if(state.equipmentUnlocked){ let weaponR = state.equipment.weapon ? RARITY_NAME[state.equipment.weapon.rarity] : "無"; let armorR = state.equipment.armor ? RARITY_NAME[state.equipment.armor.rarity] : "無"; let pantsR = state.equipment.pants ? RARITY_NAME[state.equipment.pants.rarity] : "無"; let bootsR = state.equipment.boots ? RARITY_NAME[state.equipment.boots.rarity] : "無"; equipStatusDiv.innerHTML = `✨ 裝備稀有度：武器 ${weaponR} / 衣服 ${armorR} / 褲子 ${pantsR} / 鞋子 ${bootsR}`; } else { equipStatusDiv.innerHTML = "🔒 裝備未解鎖 (100層+5000石) · 解鎖後可購買並用魂石提升稀有度"; } updateLowHpVignette(); }
-
-window.addEventListener("load",()=>{ 
-    wheelCanvas=document.getElementById("wheelCanvas"); 
-    if(wheelCanvas) wheelCtx=wheelCanvas.getContext("2d"); 
-    const spinBtn=document.getElementById("wheelSpinBtn"); 
-    if(spinBtn) spinBtn.onclick=startWheel; 
-    setJob("warrior"); 
-    render(); 
-    log("🌌 深淵符文啟動"); 
-});
 
 // ==========================================
 // 🚀 極簡開場畫面控制器
@@ -1128,30 +2200,24 @@ function confirmP2PPlay() {
         return;
     }
     
-    // 取得選中的卡片
     const selectedCards = p2pState.selectedIndices.map(i => p2pState.hand[i]);
     p2pState.phase = 'waiting';
     updateP2PUI();
 
-    // 1. 計算效果
     const effects = calculateCardEffects(selectedCards, p2pState);
-    
-    // 2. 應用到本地狀態
     applyEffectsToState(effects, p2pState);
     updateP2PUI();
     
-    // 3. 發送封包給對手（包含雙方當下的絕對血量，解決不同步問題）
     p2pConn.send({
         type: 'APPLY_EFFECTS',
         effects: effects,
         nextTurn: true,
         syncState: {
-            senderHp: p2pState.myHp,      // 出牌方（我）結算後的血量 -> 也就是對方的 enemyHp
-            receiverHp: p2pState.enemyHp  // 承受方（對手）結算後的血量 -> 也就是對方的 myHp
+            senderHp: p2pState.myHp,
+            receiverHp: p2pState.enemyHp
         }
     });
 
-    // 4. 切換回合
     p2pState.isMyTurn = false;
     p2pState.phase = 'idle';
     updateP2PUI();
