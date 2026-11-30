@@ -103,12 +103,7 @@ if (document.readyState === 'loading') {
 } else {
     AudioManager.init();
 }
-// ================= 完整遊戲資料庫 =================
-const baseCardPool = [ {name:"打擊",type:"atk",dmg:6,cost:1,rarity:"common",desc:"造成6傷害"},{name:"防禦",type:"block",block:6,cost:1,rarity:"common",desc:"獲得6護甲"},{name:"集中",type:"energy",gain:1,draw:1,cost:0,rarity:"rare",once:true,desc:"+1能量 抽1張"},{name:"毒刃",type:"poison",dmg:5,poison:6,cost:1,rarity:"rare",desc:"造成5傷害並施加6中毒"},];
-const existingExtraCardPool = [ {name:"重擊",type:"atk",dmg:14,cost:2,rarity:"rare",desc:"造成14傷害"},{name:"雙連擊",type:"multi",hits:2,dmg:5,cost:1,rarity:"rare",desc:"攻擊2次"},{name:"鐵壁",type:"block",block:16,cost:2,rarity:"rare",desc:"獲得16護甲"},{name:"破甲",type:"vul",vulnerable:2,cost:1,rarity:"epic",desc:"施加2層易傷"},{name:"狂怒",type:"buff",strength:2,cost:1,rarity:"epic",desc:"獲得2力量"},{name:"風暴斬",type:"multi",hits:4,dmg:4,cost:2,rarity:"epic",desc:"攻擊4次"},{name:"終焉",type:"atk",dmg:36,cost:3,rarity:"legend",desc:"造成36傷害"}];
-const drawOnlyCardPool = [ {name:"連擊",type:"multi",hits:3,dmg:3,cost:1,rarity:"common",desc:"造成3傷害3次",price:45},{name:"戰意",type:"buff",strength:2,cost:1,rarity:"common",desc:"獲得2力量",price:50},{name:"毒爆",type:"poisonburst",cost:2,rarity:"rare",desc:"引爆所有中毒",price:55},{name:"終焉斬",type:"atk",dmg:40,cost:4,rarity:"epic",desc:"造成40傷害",price:60},{name:"時空扭曲",type:"energy",gain:3,draw:2,cost:0,rarity:"epic",desc:"+3能量並抽2張",price:80},{name:"深淵降臨",type:"percentdmg",percent:0.5,cost:5,rarity:"legend",desc:"造成敵人50%最大生命傷害",price:95},{name:"無限輪迴",type:"fullheal",cost:3,rarity:"legend",desc:"回滿生命並抽滿手牌",price:130},{name:"治癒術",type:"heal",heal:8,cost:1,rarity:"common",desc:"恢復8生命",price:35},{name:"盾擊",type:"atkblock",dmg:8,block:8,cost:1,rarity:"common",desc:"造成8傷害並獲得8護甲",price:40},{name:"吸血斬",type:"lifesteal",dmg:12,heal:6,cost:2,rarity:"rare",desc:"造成12傷害並恢復6生命",price:60},{name:"狂暴",type:"buff",strength:5,cost:2,rarity:"epic",desc:"獲得5力量",price:70},{name:"風暴連斬",type:"multi",hits:6,dmg:4,cost:3,rarity:"epic",desc:"攻擊6次",price:80},{name:"神之怒",type:"atk",dmg:100,cost:6,rarity:"legend",desc:"造成100傷害",price:85},{name:"滅世風暴",type:"multi",hits:10,dmg:8,cost:5,rarity:"legend",desc:"攻擊10次",price:120},{name:"聖光治療",type:"heal",heal:20,cost:2,rarity:"rare",desc:"恢復20生命",price:60},{name:"生命虹吸",type:"lifesteal",dmg:20,heal:10,cost:3,rarity:"epic",desc:"造成20傷害並恢復10生命",price:80},{name:"暴風劍雨",type:"multi",hits:12,dmg:5,cost:5,rarity:"legend",desc:"攻擊12次",price:140},{name:"審判之劍",type:"atk",dmg:150,cost:8,rarity:"legend",desc:"造成150傷害",price:160},{name:"奇蹟恢復",type:"fullheal",cost:4,rarity:"legend",desc:"完全恢復生命",price:180},{name:"超載魔力",type:"energy",gain:5,draw:3,cost:0,rarity:"legend",desc:"+5能量並抽3張",price:170},{name:"暗殺",type:"atkblock",dmg:888,block:100,cost:5,rarity:"mystery",desc:"造成8888傷害並獲得100護甲",price:400}];
-const curseCardPool = [ { name:"疲勞詛咒", type:"curse", cost:0, rarity:"curse", desc:"每回合抽牌數 -1", effect:()=>{ state.drawReduce = (state.drawReduce || 0) + 1; log("😫 疲勞詛咒：每回合抽牌數 -1"); }, once:true }, { name:"脆弱詛咒", type:"curse", cost:0, rarity:"curse", desc:"每回合開始時受到 3 傷害", effect:()=>{ state.curseDamage = (state.curseDamage || 0) + 3; log("💔 脆弱詛咒：每回合受到 3 傷害"); }, once:true }, { name:"貪婪詛咒", type:"curse", cost:0, rarity:"curse", desc:"商店價格 +20%", effect:()=>{ state.shopDiscount = (state.shopDiscount || 1) * 1.2; log("💰 貪婪詛咒：商店價格 +20%"); }, once:true } ];
-const hiddenCardPool = { paladin: [{name:"制裁",type:"atk",dmg:75,cost:3,rarity:"legend",desc:"造成75傷害並施加20易傷", vulnerable:20},{name:"聖光術",type:"heal",heal:60,cost:2,rarity:"legend",desc:"恢復60生命"}], ranger: [{name:"連射",type:"multi",hits:2,dmg:35,cost:2,rarity:"legend",desc:"造成35傷害2次"},{name:"陷阱",type:"debuff",cost:3,rarity:"legend",desc:"敵人下回合攻擊 -50%", effect:()=>{ if(state.enemy) state.enemy.nextTurnAtkMod = 0.5; log("🗡️ 陷阱生效，下回合敵人攻擊減半"); }}], vampire: [{name:"緋紅之噬",type:"lifesteal",dmg:80,heal:30,cost:3,rarity:"legend",desc:"造成80傷害並恢復30生命"},{name:"紅蓮解體",type:"atk",dmg:300,cost:9,rarity:"legend",desc:"造成300傷害"}] };
+// ================= 遺物資料庫 =================
 const relicPool = [ {name:"尖刺護甲",desc:"被攻擊時反傷20%",rarity:"common",weight:8,effect:(type,dmg)=>{if(type==="hit"&&state.enemy){let thorns=Math.max(1,Math.floor(dmg*0.2));state.enemy.hp-=thorns;log(`🩸 尖刺護甲反傷 ${thorns}`);}}}, {name:"遠古卷軸",desc:"每回合額外抽1張牌",rarity:"common",weight:8,turnStart:()=>draw(1)}, {name:"力量護符",desc:"永久獲得20力量",rarity:"common",weight:8,onGet:()=>{state.strength+=20;log("💪 力量護符 +20 力量");}}, {name:"生命水晶",desc:"最大生命+10",rarity:"common",weight:8,onGet:()=>{state.maxHp+=10;state.hp+=10;log("❤️ 最大生命 +10");}}, {name:"魔力核心",desc:"最大能量 +1",rarity:"rare",weight:3,onGet:()=>{state.maxEnergy++; log("✨ 最大能量 +1");},battleStart:()=>{}}, {name:"鮮血戒指",desc:"攻擊後恢復10生命",rarity:"rare",weight:3,effect:(type)=>{if(type==="attack"){heal(10);}}}, {name:"毒蛇雕像",desc:"每回合開始時對敵人施加30中毒",rarity:"rare",weight:3,turnStart:()=>{if(state.enemy){state.enemy.poison+=30;log("🐍 毒蛇雕像施加30中毒");}}}, {name:"幸運幣",desc:"商店價格降低10%",rarity:"rare",weight:3,onGet:()=>{state.shopDiscount=0.9;log("💰 商店價格 -10%");}}, {name:"龍心",desc:"最大生命+25",rarity:"epic",weight:1,onGet:()=>{state.maxHp+=25;state.hp+=25;log("❤️ 龍心 +25 最大生命");}}, {name:"風暴披風",desc:"每回合開始時獲得20護甲",rarity:"epic",weight:1,turnStart:()=>{state.block+=20;log("🌬️ 風暴披風 +20 護甲");}}, {name:"時間沙漏",desc:"每場戰鬥首回合 +2 能量",rarity:"epic",weight:1,battleStart:()=>{state.firstTurnBonusEnergy = (state.firstTurnBonusEnergy||0)+2;log("⏳ 首回合額外 +2 能量");}}, {name:"巨龍之心",desc:"每回合開始獲得 20 力量（戰鬥內）",rarity:"epic",weight:1,turnStart:()=>{state.tempStrength = (state.tempStrength||0)+20; log("🐉 巨龍之心：本回合力量 +20");}}, {name:"刺客斗篷",desc:"暴擊傷害提升至 2 倍",rarity:"epic",weight:1,onGet:()=>{state.critBonusMult=2; log("🗡️ 刺客斗篷：暴擊傷害變為 2 倍");}}, {name:"法師之眼",desc:"每回合額外抽 1 張牌（限一次）",rarity:"epic",weight:1,turnStart:()=>{state.extraDrawUsed=false; log("👁️ 法師之眼：本回合可額外抽一張牌");}}, {name:"聖騎士徽章",desc:"每回合開始時恢復 30 生命",rarity:"epic",weight:1,turnStart:()=>{heal(30); log("🛡️ 聖騎士徽章：恢復 30 生命");}}, {name:"吸血鬼之牙",desc:"吸血比例 +10%",rarity:"epic",weight:1,onGet:()=>{state.vampireHealBonus=(state.vampireHealBonus||0)+0.1; log("🦇 吸血鬼之牙：吸血比例增加 10%");}} ];
 
 // ========= 稀有度裝備系統 =========
@@ -253,14 +248,9 @@ function updatePlayerName(newName) {
 }
 
 // 辅助函数
-function copyCardFromPool(pool,name){ let c=pool.find(x=>x.name===name); return JSON.parse(JSON.stringify(c)); }
-function copyCard(card){ return JSON.parse(JSON.stringify(card)); }
 function shuffle(arr){ let a=[...arr]; for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function log(text){ let div=document.createElement("div");div.innerHTML=text;document.getElementById("log").prepend(div);while(document.getElementById("log").children.length>80) document.getElementById("log").removeChild(document.getElementById("log").lastChild); }
 function heal(v){ state.hp=Math.min(state.maxHp,state.hp+v); }
-function getNormalCards(){ return [...baseCardPool, ...existingExtraCardPool]; }
-function getUnlockedCardObjects(){ return state.unlockedCardNames.map(name=>{let card=drawOnlyCardPool.find(c=>c.name===name); if(card) return copyCard(card); return null;}).filter(c=>c!==null); }
-function getInitialDeck(){ let deck=[]; for(let i=0;i<5;i++) deck.push(copyCardFromPool(baseCardPool,"打擊")); for(let i=0;i<5;i++) deck.push(copyCardFromPool(baseCardPool,"防禦")); if(state.job==="mage") deck.push(copyCardFromPool(baseCardPool,"集中")); if(state.job==="assassin") deck.push(copyCardFromPool(baseCardPool,"毒刃")); if(state.job==="paladin"){ deck.push(copyCard(hiddenCardPool.paladin[0])); deck.push(copyCard(hiddenCardPool.paladin[1]));} else if(state.job==="ranger"){ deck.push(copyCard(hiddenCardPool.ranger[0])); deck.push(copyCard(hiddenCardPool.ranger[1]));} else if(state.job==="vampire"){ deck.push(copyCard(hiddenCardPool.vampire[0])); deck.push(copyCard(hiddenCardPool.vampire[1]));} return shuffle(deck); }
 function getBaseJobStats(){ let baseHp=100, baseEnergy=4; if(state.job==="warrior"){ baseHp=120; baseEnergy=4; } else if(state.job==="mage"){ baseHp=100; baseEnergy=5; } else if(state.job==="assassin"){ baseHp=100; baseEnergy=4; } else if(state.job==="paladin"){ baseHp=150; baseEnergy=4; } else if(state.job==="ranger"){ baseHp=120; baseEnergy=4; } else if(state.job==="vampire"){ baseHp=130; baseEnergy=5; } return {baseHp, baseEnergy}; }
 function applyEvolution(){ let {baseHp, baseEnergy}=getBaseJobStats(); if(state.evolved){ switch(state.job){ case "warrior": baseHp=350; baseEnergy=7; break; case "mage": baseHp=250; baseEnergy=8; break; case "assassin": baseHp=300; baseEnergy=4; break; case "paladin": baseHp=400; baseEnergy=4; break; case "ranger": baseHp=350; baseEnergy=4; break; case "vampire": baseHp=350; baseEnergy=5; break; } } return {baseHp,baseEnergy}; }
 function setJob(job,keepProgress=false){ if(!keepProgress && state.gameStarted && !(job==="paladin"||job==="ranger"||job==="vampire")){ log("❌ 遊戲已開始，無法更換基礎職業！"); return; } state.job=job; if(!keepProgress){ state.evolved=false; state.evolutionPoints=0; state.permanentStrength=0; state.strength=0; state.relics=[]; state.unlockedCardNames=[]; state.shopDiscount=1; let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=baseHp; state.maxEnergy=baseEnergy; state.hp=state.maxHp; state.energy=state.maxEnergy; state.block=0; state.poison=0; state.deck=getInitialDeck(); state.hand=[]; state.discard=[]; state.drawReduce=0; state.curseDamage=0; state.equipmentUnlocked=false; state.equipment={ weapon: null, armor: null, pants: null, boots: null }; state.blackMarketCards=null; state.shopCards=null; }else{ let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=Math.max(state.maxHp,baseHp); state.maxEnergy=Math.max(state.maxEnergy,baseEnergy); state.hp=Math.min(state.hp,state.maxHp); state.energy=Math.min(state.energy,state.maxEnergy); let newCards=[]; if(job==="paladin") newCards=hiddenCardPool.paladin; else if(job==="ranger") newCards=hiddenCardPool.ranger; else if(job==="vampire") newCards=hiddenCardPool.vampire; for(let card of newCards) if(!state.deck.some(c=>c.name===card.name)) state.deck.push(copyCard(card)); state.rangerFirstAttackFree=false; } generateMap(); render(); log(`🎭 切換職業：${job}${keepProgress?"（保留進度）":""}`); }
@@ -629,9 +619,6 @@ function showCardReward() {
     
     modal.style.display = "flex";
 }
-function cardHtml(card){ return `<div class="energy">${card.cost}</div><div><div style="font-size:18px;font-weight:bold">${card.name}</div><div class="small">${rarityText(card.rarity)}</div></div><div><div style="margin-top:10px">${card.desc}</div></div>`; }
-function rarityText(r){ if(r==="common") return "普通"; if(r==="rare") return "稀有"; if(r==="epic") return "史詩"; if(r==="legend") return "傳說"; if(r==="mystery") return "超級罕見"; return ""; }
-function getCardTooltip(card){ let lines=[`${card.name} (${rarityText(card.rarity)})`,`費用: ${card.cost}`]; if(card.dmg) lines.push(`傷害: ${card.dmg}`); if(card.block) lines.push(`護甲: ${card.block}`); if(card.heal) lines.push(`治療: ${card.heal}`); if(card.hits) lines.push(`攻擊次數: ${card.hits}`); if(card.poison) lines.push(`中毒: ${card.poison}`); if(card.strength) lines.push(`力量: ${card.strength}`); if(card.gain) lines.push(`獲得能量: ${card.gain}`); if(card.draw) lines.push(`抽牌: ${card.draw}`); lines.push(card.desc); return lines.join("\n"); }
 function die(){
     log("💀 你死亡了");
     state.floor=1;
@@ -846,13 +833,599 @@ function openCollectionModal(){ let container=document.getElementById("collectio
     state.unlockedCardNames.includes(card.name) ||
     state.ownedCardNames.includes(card.name);let div=document.createElement("div"); div.className=`collection-card ${isUnlocked?"":"locked"} ${card.rarity}`; div.innerHTML=`<div class="energy">${card.cost}</div><div class="collection-name">${card.name}</div><div class="collection-rarity">${rarityText(card.rarity)}</div><div class="collection-desc">${isUnlocked?card.desc:"尚未解鎖，請抽卡"}</div>`; container.appendChild(div); } document.getElementById("collectionModal").style.display="flex"; }
 function closeCollectionModal(){ document.getElementById("collectionModal").style.display="none"; }
-// 转盘（战斗中禁用）
-let wheelCanvas, wheelCtx, wheelSegments=[], isSpinning=false, spinAnimationId, spinStartTime, spinDuration=2000, spinStartAngle, spinTargetAngle, spinCurrentAngle;
-function drawWheel(angleRad){ if(!wheelCtx) return; const w=wheelCanvas.width, h=wheelCanvas.height, cx=w/2, cy=h/2, radius=w/2-12; wheelCtx.clearRect(0,0,w,h); const segCount=wheelSegments.length; if(segCount===0) return; const angleStep=Math.PI*2/segCount; for(let i=0;i<segCount;i++){ const start=i*angleStep+angleRad, end=(i+1)*angleStep+angleRad; wheelCtx.beginPath(); wheelCtx.moveTo(cx,cy); wheelCtx.arc(cx,cy,radius,start,end); wheelCtx.closePath(); wheelCtx.fillStyle=i%2===0?'#2a3a2a':'#1a2a1a'; wheelCtx.fill(); wheelCtx.save(); wheelCtx.translate(cx,cy); wheelCtx.rotate(start+angleStep/2); wheelCtx.textAlign="center"; wheelCtx.textBaseline="middle"; wheelCtx.font="bold 18px 'Segoe UI','Noto Sans TC'"; wheelCtx.fillStyle="#ffffff"; let name=wheelSegments[i].name; if(name.length>6) name=name.slice(0,5)+"…"; wheelCtx.fillText(name,radius*0.68,0); wheelCtx.restore(); wheelCtx.beginPath(); wheelCtx.moveTo(cx,cy); wheelCtx.arc(cx,cy,radius,start,end); wheelCtx.lineTo(cx,cy); wheelCtx.strokeStyle="#2dff7a"; wheelCtx.lineWidth=2; wheelCtx.stroke(); } wheelCtx.beginPath(); wheelCtx.arc(cx,cy,24,0,Math.PI*2); wheelCtx.fillStyle="#1a2a1a"; wheelCtx.fill(); wheelCtx.strokeStyle="#2dff7a"; wheelCtx.lineWidth=3; wheelCtx.stroke(); }
-function initWheelSegments(){ let pool=[...getNormalCards(),...getUnlockedCardObjects()]; if(pool.length===0) return []; let segments=[]; let shuffled=shuffle([...pool]); for(let i=0;i<8 && i<shuffled.length;i++) segments.push(shuffled[i]); while(segments.length<8) segments.push(segments[0]); return shuffle(segments); }
-function openWheelModal(){ if(state.inBattle){ log("⚔️ 戰鬥中無法使用轉盤！"); return; } if(state.gold<60){ log("💰 魂石不足 60"); return; } wheelSegments=initWheelSegments(); spinCurrentAngle=0; if(wheelCanvas) drawWheel(0); document.getElementById("wheelResultText").innerHTML=""; document.getElementById("wheelModal").style.display="flex"; const spinBtn=document.getElementById("wheelSpinBtn"); if(spinBtn) spinBtn.disabled=false; }
-function closeWheelModal(){ document.getElementById("wheelModal").style.display="none"; if(isSpinning){ cancelAnimationFrame(spinAnimationId); isSpinning=false; } }
-function startWheel(){ if(isSpinning) return; if(state.gold<60){ log("💰 魂石不足 60"); closeWheelModal(); return; } state.gold-=60; render(); wheelSegments=initWheelSegments(); spinCurrentAngle=0; drawWheel(0); const rounds=5+Math.random()*5, targetAngleDelta=Math.PI*2*rounds, extraRandom=Math.random()*Math.PI*2; const targetAngle=spinCurrentAngle+targetAngleDelta+extraRandom; spinStartAngle=spinCurrentAngle; spinTargetAngle=targetAngle; spinStartTime=performance.now(); isSpinning=true; const spinBtn=document.getElementById("wheelSpinBtn"); if(spinBtn) spinBtn.disabled=true; function animateSpin(now){ let t=Math.min(1,(now-spinStartTime)/spinDuration); const ease=1-Math.pow(1-t,3); const newAngle=spinStartAngle+(spinTargetAngle-spinStartAngle)*ease; spinCurrentAngle=newAngle; drawWheel(newAngle); if(t<1){ spinAnimationId=requestAnimationFrame(animateSpin); } else{ const finalAngle=spinCurrentAngle%(Math.PI*2); let pointerAngle=(Math.PI*3/2)%(Math.PI*2); let diff=pointerAngle-finalAngle; if(diff<0) diff+=Math.PI*2; const segCount=wheelSegments.length, angleStep=Math.PI*2/segCount; let segIndex=Math.floor(diff/angleStep)%segCount; const wonCard=wheelSegments[segIndex]; state.deck.push(copyCard(wonCard)); log(`🎡 轉盤獲得：${wonCard.name}（${rarityText(wonCard.rarity)}），已加入牌組`); document.getElementById("wheelResultText").innerHTML=`獲得：${wonCard.name}`; isSpinning=false; if(spinBtn) spinBtn.disabled=false; render(); } } spinAnimationId=requestAnimationFrame(animateSpin); }
+// ═══════════════════════════════════════════════════════════════════
+// 🎡 華麗幸運轉盤 — 完美重製版
+// ═══════════════════════════════════════════════════════════════════
+let wheelCanvas, wheelCtx;
+let wheelSegments = [];
+let isSpinning = false;
+let spinAnimationId = null;
+let spinStartTime = 0, spinDuration = 2000;
+let spinStartAngle = 0, spinTargetAngle = 0, spinCurrentAngle = 0;
+let wheelGlowPhase = 0;
+let wheelIdleRAF = null;
+let wheelSparkles = [];
+let wheelAudioCtx = null;
+let wheelAudioDisabled = false;
+
+const WHEEL_COLORS = [
+    ['#ff5b7f', '#7a0e2e'],  // 紅寶石
+    ['#ffd34d', '#8a520e'],  // 琥珀
+    ['#5bffb0', '#0e6b3e'],  // 翡翠
+    ['#4dd2ff', '#0e3e7a'],  // 藍寶石
+    ['#c46aff', '#4a0e7a'],  // 紫水晶
+    ['#ff6ae0', '#7a0e5a'],  // 洋紅
+    ['#ff9f4d', '#7a3a0e'],  // 橙色
+    ['#b8ff4d', '#3a6b0e']   // 黃綠
+];
+
+const WHEEL_RARITY_COLORS = {
+    common:  { name:'普通',    glow:'rgba(180,180,180,0.55)', nameColor:'#e8e8e8', bg1:'rgba(60,60,60,0.95)',  bg2:'rgba(20,20,20,0.98)' },
+    rare:    { name:'稀有',    glow:'rgba(80,160,255,0.8)',   nameColor:'#a8d0ff', bg1:'rgba(30,60,110,0.95)', bg2:'rgba(10,25,50,0.98)' },
+    epic:    { name:'史詩',    glow:'rgba(200,80,255,0.85)',  nameColor:'#e0b8ff', bg1:'rgba(60,20,100,0.95)', bg2:'rgba(30,10,50,0.98)' },
+    legend:  { name:'傳說',    glow:'rgba(255,150,40,0.9)',   nameColor:'#ffd870', bg1:'rgba(80,40,10,0.95)',  bg2:'rgba(40,18,5,0.98)' },
+    mystery: { name:'超級罕見', glow:'rgba(255,255,255,0.95)', nameColor:'#ffffff', bg1:'rgba(80,20,120,0.95)', bg2:'rgba(20,10,40,0.98)' }
+};
+
+// ─── CSS 注入 ───
+function injectWheelStyles() {
+    if (document.getElementById('wheel-fancy-styles')) return;
+    const s = document.createElement('style');
+    s.id = 'wheel-fancy-styles';
+    s.textContent = `
+        .wheel-container { position: relative; }
+        .wheel-spinning-shake { animation: wheelShakeCont 0.45s ease-out; }
+        @keyframes wheelShakeCont {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-2px, 1px) rotate(-0.4deg); }
+            30% { transform: translate(2px, -1px) rotate(0.4deg); }
+            45% { transform: translate(-1px, 2px) rotate(-0.2deg); }
+            60% { transform: translate(1px, -1px) rotate(0.2deg); }
+            80% { transform: translate(-1px, 1px) rotate(-0.15deg); }
+        }
+        .wheel-particle {
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 8px; height: 8px;
+            margin: -4px 0 0 -4px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fffef0 0%, #ffcc22 45%, transparent 75%);
+            box-shadow: 0 0 10px #ffdd66, 0 0 20px rgba(255,200,80,0.6);
+            pointer-events: none;
+            opacity: 0;
+            animation: wheelParticleFly 1.4s cubic-bezier(0.15, 0.6, 0.3, 1) var(--delay, 0s) forwards;
+            z-index: 10;
+        }
+        .wheel-particle-gold {
+            background: radial-gradient(circle, #fffbe0 0%, #ffd700 50%, transparent 80%);
+            box-shadow: 0 0 14px #ffe066, 0 0 28px rgba(255,180,40,0.75);
+            width: 10px; height: 10px;
+            margin: -5px 0 0 -5px;
+        }
+        @keyframes wheelParticleFly {
+            0% { transform: translate(0, 0) scale(0); opacity: 1; }
+            15% { opacity: 1; }
+            100% { transform: translate(var(--tx, 0), var(--ty, 0)) scale(0.2) rotate(var(--rot, 0deg)); opacity: 0; }
+        }
+        .wheel-explode-ring {
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 80px; height: 80px;
+            margin: -40px 0 0 -40px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 220, 100, 0.95);
+            pointer-events: none;
+            box-shadow: 0 0 40px rgba(255, 200, 60, 0.8), inset 0 0 20px rgba(255, 220, 100, 0.6);
+            animation: wheelExplodeRing 1.1s ease-out forwards;
+            z-index: 8;
+        }
+        @keyframes wheelExplodeRing {
+            0% { transform: scale(0.2); opacity: 1; }
+            60% { opacity: 0.8; }
+            100% { transform: scale(7); opacity: 0; }
+        }
+        .wheel-win-card {
+            position: relative;
+            margin: 20px auto 0;
+            padding: 16px 26px;
+            max-width: 320px;
+            border-radius: 16px;
+            background: linear-gradient(180deg, var(--win-bg1, rgba(72,46,18,0.95)), var(--win-bg2, rgba(20,10,4,0.98)));
+            border: 1.5px solid rgba(255, 215, 100, 0.7);
+            box-shadow: 0 0 45px var(--win-glow, rgba(255,200,60,0.6)),
+                        inset 0 0 25px rgba(255, 200, 60, 0.15);
+            text-align: center;
+            opacity: 0;
+            transform: scale(0.4);
+            animation: wheelWinPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        @keyframes wheelWinPop { to { opacity: 1; transform: scale(1); } }
+        .wheel-win-card .win-glow {
+            position: absolute;
+            inset: -24px;
+            border-radius: 30px;
+            background: radial-gradient(circle, var(--win-glow, rgba(255,200,60,0.4)), transparent 65%);
+            z-index: -1;
+            pointer-events: none;
+            animation: wheelWinGlowPulse 2s ease-in-out infinite;
+        }
+        @keyframes wheelWinGlowPulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 0.95; transform: scale(1.15); }
+        }
+        .wheel-win-card .win-rarity {
+            font-size: 12px;
+            letter-spacing: 4px;
+            color: #facc15;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        .wheel-win-card .win-name {
+            font-family: 'Cinzel', serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--win-name-color, #fff8d0);
+            text-shadow: 0 0 22px var(--win-glow, rgba(255,200,60,0.9));
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+        .wheel-win-card .win-desc {
+            font-size: 14px;
+            color: #e0d8c8;
+            line-height: 1.55;
+        }
+    `;
+    document.head.appendChild(s);
+}
+
+// ─── 音效 ───
+function getWheelAudioCtx() {
+    if (wheelAudioCtx) return wheelAudioCtx;
+    if (wheelAudioDisabled) return null;
+    try {
+        wheelAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) { wheelAudioDisabled = true; return null; }
+    return wheelAudioCtx;
+}
+
+function wheelTickSound(vol) {
+    const ac = getWheelAudioCtx();
+    if (!ac) return;
+    try {
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1400 + Math.random() * 400, now);
+        gain.gain.setValueAtTime(Math.max(0.004, Math.min(0.05, vol)), now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.06);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.07);
+    } catch (e) {}
+}
+
+function wheelChime() {
+    const ac = getWheelAudioCtx();
+    if (!ac) return;
+    try {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+            const now = ac.currentTime + i * 0.09;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.1, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+            osc.connect(gain); gain.connect(ac.destination);
+            osc.start(now); osc.stop(now + 0.6);
+        });
+    } catch (e) {}
+}
+
+// ─── 初始化 ───
+function initWheelCanvas() {
+    if (wheelCanvas) return;
+    wheelCanvas = document.getElementById('wheelCanvas');
+    if (!wheelCanvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    wheelCanvas.width = 500 * dpr;
+    wheelCanvas.height = 500 * dpr;
+    wheelCanvas.style.width = '500px';
+    wheelCanvas.style.height = '500px';
+    wheelCtx = wheelCanvas.getContext('2d');
+    wheelCtx.scale(dpr, dpr);
+}
+
+function makeWheelSparkles() {
+    wheelSparkles = [];
+    for (let i = 0; i < 24; i++) {
+        wheelSparkles.push({
+            angle: Math.random() * Math.PI * 2,
+            radius: 0.32 + Math.random() * 0.6,
+            size: 0.9 + Math.random() * 2.2,
+            speed: 0.15 + Math.random() * 0.45,
+            phase: Math.random() * Math.PI * 2,
+            color: ['#ffffff', '#ffe680', '#ffd24d', '#a0e8ff', '#ffb3ff'][Math.floor(Math.random() * 5)]
+        });
+    }
+}
+
+// ─── 繪製 ───
+function drawWheel(angleRad) {
+    if (!wheelCtx) return;
+    const W = 500, H = 500, cx = W / 2, cy = H / 2;
+    const radius = W / 2 - 24;
+    const segCount = wheelSegments.length;
+
+    wheelCtx.clearRect(0, 0, W, H);
+
+    // 外圍金色光環
+    const glow = 0.35 + 0.25 * Math.sin(wheelGlowPhase * Math.PI * 2);
+    wheelCtx.save();
+    wheelCtx.shadowColor = `rgba(255, 200, 70, ${glow})`;
+    wheelCtx.shadowBlur = 30;
+    wheelCtx.beginPath();
+    wheelCtx.arc(cx, cy, radius + 10, 0, Math.PI * 2);
+    wheelCtx.fillStyle = 'rgba(255, 180, 40, 0.08)';
+    wheelCtx.fill();
+    wheelCtx.restore();
+
+    // 外緣脈動光點
+    for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2 + angleRad * 0.15;
+        const px = cx + Math.cos(a) * (radius + 14);
+        const py = cy + Math.sin(a) * (radius + 14);
+        const tw = 0.5 + 0.5 * Math.sin(wheelGlowPhase * Math.PI * 6 + i * 0.4);
+        wheelCtx.fillStyle = `rgba(255, 220, 120, ${0.35 + tw * 0.65})`;
+        wheelCtx.beginPath();
+        wheelCtx.arc(px, py, 1.4 + tw * 1.2, 0, Math.PI * 2);
+        wheelCtx.fill();
+    }
+
+    if (segCount === 0) return;
+    const angleStep = Math.PI * 2 / segCount;
+
+    // 扇區
+    for (let i = 0; i < segCount; i++) {
+        const start = i * angleStep + angleRad;
+        const end = (i + 1) * angleStep + angleRad;
+        const col = WHEEL_COLORS[i % WHEEL_COLORS.length];
+
+        const g = wheelCtx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+        g.addColorStop(0, col[0]);
+        g.addColorStop(0.65, col[0]);
+        g.addColorStop(1, col[1]);
+
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(cx, cy);
+        wheelCtx.arc(cx, cy, radius, start, end);
+        wheelCtx.closePath();
+        wheelCtx.fillStyle = g;
+        wheelCtx.fill();
+
+        // 內高光
+        wheelCtx.save();
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(cx, cy);
+        wheelCtx.arc(cx, cy, radius, start, end);
+        wheelCtx.closePath();
+        wheelCtx.clip();
+        const hi = wheelCtx.createRadialGradient(cx, cy - radius * 0.45, 0, cx, cy - radius * 0.45, radius * 0.9);
+        hi.addColorStop(0, 'rgba(255,255,255,0.32)');
+        hi.addColorStop(1, 'rgba(255,255,255,0)');
+        wheelCtx.fillStyle = hi;
+        wheelCtx.fillRect(0, 0, W, H);
+        wheelCtx.restore();
+
+        // 分隔線
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(cx, cy);
+        wheelCtx.lineTo(cx + Math.cos(start) * radius, cy + Math.sin(start) * radius);
+        wheelCtx.strokeStyle = 'rgba(20, 10, 0, 0.55)';
+        wheelCtx.lineWidth = 2.5;
+        wheelCtx.stroke();
+
+        // 文字
+        wheelCtx.save();
+        wheelCtx.translate(cx, cy);
+        wheelCtx.rotate(start + angleStep / 2);
+        wheelCtx.textAlign = 'center';
+        wheelCtx.textBaseline = 'middle';
+        const fontSize = segCount > 6 ? 17 : 20;
+        wheelCtx.font = `bold ${fontSize}px 'Segoe UI', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif`;
+        let name = wheelSegments[i].name;
+        if (name.length > 6) name = name.slice(0, 5) + '…';
+        wheelCtx.shadowColor = 'rgba(0,0,0,0.95)';
+        wheelCtx.shadowBlur = 8;
+        wheelCtx.fillStyle = '#ffffff';
+        wheelCtx.fillText(name, radius * 0.65, 0);
+        wheelCtx.restore();
+    }
+
+    // 中央金盤
+    wheelCtx.save();
+    wheelCtx.beginPath();
+    wheelCtx.arc(cx, cy, radius * 0.4, 0, Math.PI * 2);
+    const midG = wheelCtx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.4);
+    midG.addColorStop(0, 'rgba(255, 245, 200, 0.35)');
+    midG.addColorStop(0.7, 'rgba(80, 45, 10, 0.75)');
+    midG.addColorStop(1, 'rgba(20, 10, 0, 0.9)');
+    wheelCtx.fillStyle = midG;
+    wheelCtx.fill();
+    wheelCtx.lineWidth = 3.5;
+    wheelCtx.strokeStyle = 'rgba(255, 220, 120, 0.9)';
+    wheelCtx.shadowColor = 'rgba(255, 200, 80, 1)';
+    wheelCtx.shadowBlur = 18;
+    wheelCtx.stroke();
+    wheelCtx.restore();
+
+    // 中心星徽
+    wheelCtx.beginPath();
+    wheelCtx.arc(cx, cy, 28, 0, Math.PI * 2);
+    const cG = wheelCtx.createRadialGradient(cx - 8, cy - 8, 3, cx, cy, 28);
+    cG.addColorStop(0, '#fffce0');
+    cG.addColorStop(0.45, '#ffd75e');
+    cG.addColorStop(1, '#8a5c10');
+    wheelCtx.fillStyle = cG;
+    wheelCtx.fill();
+    wheelCtx.lineWidth = 2;
+    wheelCtx.strokeStyle = '#fff6b0';
+    wheelCtx.stroke();
+
+    wheelCtx.font = 'bold 26px serif';
+    wheelCtx.textAlign = 'center';
+    wheelCtx.textBaseline = 'middle';
+    wheelCtx.fillStyle = '#3a2000';
+    wheelCtx.fillText('★', cx, cy + 2);
+
+    // 旋轉殘影
+    if (isSpinning) {
+        for (let k = 0; k < 3; k++) {
+            const ta = angleRad - (k + 1) * 0.12;
+            wheelCtx.beginPath();
+            wheelCtx.arc(cx, cy, radius - 4, ta, ta + 0.08);
+            wheelCtx.strokeStyle = `rgba(255, 240, 180, ${0.5 - k * 0.14})`;
+            wheelCtx.lineWidth = 12;
+            wheelCtx.lineCap = 'round';
+            wheelCtx.stroke();
+        }
+    }
+
+    // 漂浮粒子
+    const nowSec = performance.now() * 0.001;
+    for (const s of wheelSparkles) {
+        const ang = s.angle + nowSec * s.speed * 0.5;
+        const px = cx + Math.cos(ang) * (radius * s.radius);
+        const py = cy + Math.sin(ang) * (radius * s.radius);
+        const tw = 0.4 + 0.6 * Math.abs(Math.sin(nowSec * 1.8 + s.phase));
+        wheelCtx.save();
+        wheelCtx.globalAlpha = tw;
+        wheelCtx.fillStyle = s.color;
+        wheelCtx.shadowColor = s.color;
+        wheelCtx.shadowBlur = 10;
+        wheelCtx.beginPath();
+        wheelCtx.arc(px, py, s.size * tw, 0, Math.PI * 2);
+        wheelCtx.fill();
+        wheelCtx.restore();
+    }
+
+    // 外環
+    wheelCtx.save();
+    wheelCtx.beginPath();
+    wheelCtx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+    wheelCtx.strokeStyle = 'rgba(255, 215, 110, 0.55)';
+    wheelCtx.lineWidth = 2;
+    wheelCtx.shadowColor = 'rgba(255, 200, 80, 0.9)';
+    wheelCtx.shadowBlur = 16;
+    wheelCtx.stroke();
+    wheelCtx.restore();
+}
+
+// ─── 空閒動畫 ───
+function startWheelIdle() {
+    if (wheelIdleRAF) return;
+    let lastDraw = 0;
+    const tick = (now) => {
+        if (!wheelCtx) { wheelIdleRAF = null; return; }
+        const modal = document.getElementById('wheelModal');
+        if (!modal || modal.style.display !== 'flex') { wheelIdleRAF = null; return; }
+        if (!isSpinning && now - lastDraw > 60) {
+            lastDraw = now;
+            wheelGlowPhase = (now % 3500) / 3500;
+            drawWheel(spinCurrentAngle);
+        }
+        wheelIdleRAF = requestAnimationFrame(tick);
+    };
+    wheelIdleRAF = requestAnimationFrame(tick);
+}
+
+// ─── 特效 ───
+function spawnWheelBurst() {
+    const container = document.querySelector('#wheelModal .wheel-container');
+    if (!container) return;
+    if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+    for (let i = 0; i < 24; i++) {
+        const p = document.createElement('div');
+        p.className = 'wheel-particle';
+        const a = (i / 24) * Math.PI * 2 + Math.random() * 0.3;
+        const d = 140 + Math.random() * 100;
+        p.style.setProperty('--tx', (Math.cos(a) * d).toFixed(1) + 'px');
+        p.style.setProperty('--ty', (Math.sin(a) * d).toFixed(1) + 'px');
+        p.style.setProperty('--rot', (Math.random() * 720 - 360).toFixed(0) + 'deg');
+        p.style.setProperty('--delay', (Math.random() * 0.12).toFixed(2) + 's');
+        container.appendChild(p);
+        setTimeout(() => p.remove(), 1600);
+    }
+}
+
+function spawnWheelExplosion() {
+    const container = document.querySelector('#wheelModal .wheel-container');
+    if (!container) return;
+    if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+    const ring = document.createElement('div');
+    ring.className = 'wheel-explode-ring';
+    container.appendChild(ring);
+    setTimeout(() => ring.remove(), 1400);
+    for (let i = 0; i < 40; i++) {
+        const p = document.createElement('div');
+        p.className = 'wheel-particle wheel-particle-gold';
+        const a = (i / 40) * Math.PI * 2 + Math.random() * 0.15;
+        const d = 180 + Math.random() * 140;
+        p.style.setProperty('--tx', (Math.cos(a) * d).toFixed(1) + 'px');
+        p.style.setProperty('--ty', (Math.sin(a) * d).toFixed(1) + 'px');
+        p.style.setProperty('--rot', (Math.random() * 720).toFixed(0) + 'deg');
+        p.style.setProperty('--delay', (Math.random() * 0.08).toFixed(2) + 's');
+        container.appendChild(p);
+        setTimeout(() => p.remove(), 1800);
+    }
+}
+
+// ─── 卡池 ───
+function initWheelSegments() {
+    let pool = [...getNormalCards(), ...getUnlockedCardObjects()];
+    if (pool.length === 0) return [];
+    let segments = [];
+    let shuffled = shuffle([...pool]);
+    for (let i = 0; i < 8 && i < shuffled.length; i++) segments.push(shuffled[i]);
+    while (segments.length < 8) segments.push(segments[0]);
+    return shuffle(segments);
+}
+
+// ─── 開啟 ───
+function openWheelModal() {
+    if (state.inBattle) { log("⚔️ 戰鬥中無法使用轉盤！"); return; }
+    if (state.gold < 60) { log("💰 魂石不足 60"); return; }
+    injectWheelStyles();
+    initWheelCanvas();
+    wheelSegments = initWheelSegments();
+    makeWheelSparkles();
+    spinCurrentAngle = 0;
+    wheelGlowPhase = 0;
+    drawWheel(0);
+    document.getElementById("wheelResultText").innerHTML = "";
+    document.getElementById("wheelModal").style.display = "flex";
+    const spinBtn = document.getElementById("wheelSpinBtn");
+    if (spinBtn) {
+        spinBtn.disabled = false;
+        spinBtn.onclick = startWheel;
+    }
+    startWheelIdle();
+}
+
+function closeWheelModal() {
+    document.getElementById("wheelModal").style.display = "none";
+    if (isSpinning) {
+        if (spinAnimationId) cancelAnimationFrame(spinAnimationId);
+        isSpinning = false;
+        spinAnimationId = null;
+    }
+    if (wheelIdleRAF) {
+        cancelAnimationFrame(wheelIdleRAF);
+        wheelIdleRAF = null;
+    }
+}
+
+// ─── 開轉！ ───
+function startWheel() {
+    if (isSpinning) return;
+    if (state.gold < 60) { log("💰 魂石不足 60"); closeWheelModal(); return; }
+    state.gold -= 60;
+    render();
+
+    initWheelCanvas();
+    makeWheelSparkles();
+    drawWheel(spinCurrentAngle);
+
+    const container = document.querySelector('#wheelModal .wheel-container');
+    if (container) {
+        container.classList.remove('wheel-spinning-shake');
+        void container.offsetWidth;
+        container.classList.add('wheel-spinning-shake');
+    }
+
+    const spinBtn = document.getElementById('wheelSpinBtn');
+    if (spinBtn) spinBtn.disabled = true;
+    document.getElementById('wheelResultText').innerHTML = '';
+
+    const rounds = 6 + Math.random() * 6;
+    spinStartAngle = spinCurrentAngle;
+    spinTargetAngle = spinStartAngle + Math.PI * 2 * rounds + Math.random() * Math.PI * 2;
+    spinStartTime = performance.now();
+    spinDuration = 3600 + rounds * 200;
+    isSpinning = true;
+
+    spawnWheelBurst();
+
+    let lastTickAt = 0;
+    function animate(now) {
+        const t = Math.min(1, (now - spinStartTime) / spinDuration);
+        const ease = 1 - Math.pow(1 - t, 3.2);
+        const prevAngle = spinCurrentAngle;
+        spinCurrentAngle = spinStartAngle + (spinTargetAngle - spinStartAngle) * ease;
+        const delta = Math.abs(spinCurrentAngle - prevAngle);
+
+        if (now - lastTickAt > 60 + delta * 400) {
+            lastTickAt = now;
+            wheelTickSound(Math.min(0.05, delta * 0.4 + 0.005));
+        }
+
+        wheelGlowPhase = (now % 800) / 800;
+        drawWheel(spinCurrentAngle);
+
+        if (t < 1) {
+            spinAnimationId = requestAnimationFrame(animate);
+        } else {
+            isSpinning = false;
+            spinAnimationId = null;
+            finishWheelSpin();
+        }
+    }
+    spinAnimationId = requestAnimationFrame(animate);
+}
+
+function finishWheelSpin() {
+    const finalAngle = spinCurrentAngle % (Math.PI * 2);
+    const pointerAngle = (Math.PI * 1.5) % (Math.PI * 2);
+    let diff = pointerAngle - finalAngle;
+    if (diff < 0) diff += Math.PI * 2;
+    const segCount = wheelSegments.length;
+    const angleStep = Math.PI * 2 / segCount;
+    const segIndex = Math.floor(diff / angleStep) % segCount;
+
+    const wonCard = wheelSegments[segIndex];
+    state.deck.push(copyCard(wonCard));
+    log(`🎡 轉盤獲得：${wonCard.name}（${rarityText(wonCard.rarity)}），已加入牌組`);
+
+    spawnWheelExplosion();
+    wheelChime();
+
+    const rColor = WHEEL_RARITY_COLORS[wonCard.rarity] || WHEEL_RARITY_COLORS.common;
+    const result = document.getElementById('wheelResultText');
+    result.innerHTML = `
+        <div class="wheel-win-card" style="
+            --win-glow: ${rColor.glow};
+            --win-name-color: ${rColor.nameColor};
+            --win-bg1: ${rColor.bg1};
+            --win-bg2: ${rColor.bg2};
+        ">
+            <div class="win-glow"></div>
+            <div class="win-rarity">${rColor.name}</div>
+            <div class="win-name">${wonCard.name}</div>
+            <div class="win-desc">${wonCard.desc}</div>
+        </div>
+    `;
+
+    const spinBtn = document.getElementById('wheelSpinBtn');
+    if (spinBtn) spinBtn.disabled = false;
+
+    const container = document.querySelector('#wheelModal .wheel-container');
+    if (container) container.classList.remove('wheel-spinning-shake');
+
+    render();
+}
 function evolveJob(){ if(state.evolved){ log("已經進化過了！"); return; } if(state.evolutionPoints<=0){ log("沒有進化點數，擊敗30層後的Boss可獲得"); return; } state.evolved=true; state.evolutionPoints--; if(state.job==="assassin"){ state.permanentStrength=20; state.strength+=20; log("🗡️ 刺客進化：永久力量 +20"); } let {baseHp,baseEnergy}=applyEvolution(); state.maxHp=Math.max(state.maxHp,baseHp); state.maxEnergy=Math.max(state.maxEnergy,baseEnergy); state.hp=state.maxHp; state.energy=state.maxEnergy; log(`🌟 職業進化！獲得強化效果！`); render(); }
 function unlockHiddenJob(jobType){ if(state.floor<50){ log("❌ 需要達到50層才能解鎖隱藏職業"); return; } if(state.evolutionPoints<5){ log("❌ 需要5個進化點數"); return; } state.evolutionPoints-=5; setJob(jobType,true); state.evolved=true; let {baseHp,baseEnergy}=applyEvolution(); state.maxHp=Math.max(state.maxHp,baseHp); state.maxEnergy=Math.max(state.maxEnergy,baseEnergy); state.hp=state.maxHp; state.energy=state.maxEnergy; log(`🌟 解鎖隱藏職業：${jobType}`); render(); }
 // ==========================================
