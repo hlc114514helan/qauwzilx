@@ -109,12 +109,12 @@ const relicPool = [ {name:"尖刺護甲",desc:"被攻擊時反傷20%",rarity:"co
 // ========= 稀有度裝備系統 =========
 const RARITY = { common:0, rare:1, epic:2, legend:3 ,mystery:4 };
 const RARITY_NAME = ["普通","稀有","史詩","傳說","超級罕見"];
-const RARITY_COST = [0, 5000, 8000, 10000];
+const RARITY_COST = [100, 5000, 8000, 10000, 20000];   // ← 加第 5 项
 const EQUIP_STATS = {
-    weapon: { strength: [60, 150, 300, 500] },
-    armor:  { maxHp: [100, 200, 350, 550] },
-    pants:  { maxHp: [50, 100, 180, 300] },
-    boots:  { strength: [2, 8, 18, 35] }
+    weapon: { strength: [60, 150, 300, 500, 800] },  // ← 加第 5 项
+    armor:  { maxHp:    [100, 200, 350, 550, 900] },
+    pants:  { maxHp:    [50,  100, 180, 300, 500] },
+    boots:  { strength: [2, 8, 18, 35, 60] }
 };
 function getEquipStatsByRarity(slot, rarityIndex){
     let stat = EQUIP_STATS[slot];
@@ -124,14 +124,23 @@ function getEquipStatsByRarity(slot, rarityIndex){
     if(stat.maxHp) result.maxHp = stat.maxHp[rarityIndex];
     return result;
 }
-function getUpgradeCost(currentRarity){ if(currentRarity >= 3) return -1; return RARITY_COST[currentRarity+1]; }
+function getUpgradeCost(currentRarity){
+    if(currentRarity >= 4) return -1;
+    if(currentRarity === 3 && !state.mythicUnlocked) return -1;  
+    return RARITY_COST[currentRarity+1];
+}
 function upgradeEquipmentRarity(slot){
     if(!state.equipmentUnlocked){ log("裝備系統未解鎖"); return false; }
     let equip = state.equipment[slot];
     if(!equip){ log(`尚未購買${slot}裝備`); return false; }
     let currentIdx = equip.rarity;
-    if(currentIdx >= 3){ log("已達傳說品質，無法再升級"); return false; }
+    if(currentIdx >= 4){ log("已達超級罕見品質，無法再升級"); return false; }
+    if(currentIdx === 3 && !state.mythicUnlocked){
+        log("✨ 需要先完成「神話突破」（100 層 + 5000 石）才能升級至超級罕見");
+        return false;
+    }
     let cost = getUpgradeCost(currentIdx);
+    if(cost === -1){ log("已達最高品質"); return false; }
     if(state.gold < cost){ log(`魂石不足 ${cost}`); return false; }
     state.gold -= cost;
     let oldStats = getEquipStatsByRarity(slot, currentIdx);
@@ -170,19 +179,35 @@ function unequipItem(slot){
     render();
 }
 function unlockEquipment(){
-    if(state.equipmentUnlocked){ log("裝備已解鎖"); return; }
-    if(state.floor < 100){ log("需要達到 100 層才能解鎖裝備"); return; }
-    if(state.gold < 5000){ log("魂石不足 5000"); return; }
+    if(!state.equipmentUnlocked){
+        if(state.floor < 5){ log(`需要達到 5 層才能解鎖基礎裝備（目前 ${state.floor} 層）`); return; }
+        state.equipmentUnlocked = true;
+        log("🔓 基礎裝備系統已解鎖！可購買裝備並用魂石提升稀有度（普通 → 稀有5000 → 史詩8000 → 傳說10000）");
+        if(typeof updateEquipStatusUI === 'function') updateEquipStatusUI();
+        render();
+        if(document.getElementById("equipmentModal")?.style.display === "flex") renderEquipmentModal();
+        return;
+    }
+    if(state.mythicUnlocked){ log("神話突破已完成"); return; }
+    if(state.floor < 100){ log(`需要達到 100 層才能進行神話突破（目前 ${state.floor} 層）`); return; }
+    if(state.gold < 5000){ log(`魂石不足 5000（目前 ${state.gold}）`); return; }
     state.gold -= 5000;
-    state.equipmentUnlocked = true;
-    log("🔓 裝備系統已解鎖！現在可以購買裝備並用魂石提升稀有度（普通→稀有5000石→史詩8000石→傳說10000石）");
+    state.mythicUnlocked = true;
+    log("✨ <b style='color:#ff5bff;'>神話突破達成！</b>裝備可升級至「超級罕見」（20000 石），屬性大幅超越傳說");
+    if(typeof updateEquipStatusUI === 'function') updateEquipStatusUI();
     render();
-    if(document.getElementById("equipmentModal").style.display === "flex") renderEquipmentModal();
+    if(document.getElementById("equipmentModal")?.style.display === "flex") renderEquipmentModal();
 }
 function openEquipmentModal(){
     if(!state.equipmentUnlocked){
         let container = document.getElementById("equipmentSlots");
-        container.innerHTML = `<div style="text-align:center; padding:20px;"><p>🔒 裝備系統尚未解鎖</p><p>需要達到 100 層並花費 5000 魂石</p><button class="btn" onclick="unlockEquipment(); closeEquipmentModal();">立即解鎖 (5000石)</button><button class="btn" onclick="closeEquipmentModal()">取消</button></div>`;
+        container.innerHTML = `
+            <div style="text-align:center; padding:20px;">
+                <p style="font-size:20px;">🔒 基礎裝備系統尚未解鎖</p>
+                <p>達到 <b>第 5 層</b> 後自動解鎖，並贈送新手武器</p>
+                <p class="small" style="color:#aaa;">目前 ${state.floor} 層</p>
+                <button class="btn" onclick="closeEquipmentModal()">知道了</button>
+            </div>`;
         document.getElementById("equipmentModal").style.display = "flex";
         return;
     }
@@ -206,14 +231,17 @@ function renderEquipmentModal(){
         let rarityName = has ? RARITY_NAME[rarityIdx] : "未購買";
         let nextCost = has ? getUpgradeCost(rarityIdx) : -1;
         let canUpgrade = has && (nextCost !== -1) && (state.gold >= nextCost);
-        let upgradeBtn = "";
-        if(has){
-            if(nextCost !== -1){
-                upgradeBtn = `<button class="btn upgrade-btn" onclick="upgradeEquipmentRarity('${slot}'); renderEquipmentModal();" ${!canUpgrade ? "disabled" : ""}>⬆️ 升級至${RARITY_NAME[rarityIdx+1]} (${nextCost}石)</button>`;
-            } else {
-                upgradeBtn = `<button class="btn" disabled>⭐ 已傳說</button>`;
-            }
-        }
+let upgradeBtn = "";
+if(has){
+    if(nextCost !== -1){
+        upgradeBtn = `<button class="btn upgrade-btn" onclick="upgradeEquipmentRarity('${slot}'); renderEquipmentModal();" ${!canUpgrade ? "disabled" : ""}>⬆️ 升級至${RARITY_NAME[rarityIdx+1]} (${nextCost}石)</button>`;
+    } else if(rarityIdx === 4){
+        upgradeBtn = `<button class="btn" disabled>🌟 神話裝備（頂級）</button>`;
+    } else {
+        // rarityIdx === 3 && !state.mythicUnlocked
+        upgradeBtn = `<button class="btn" disabled title="需要神話突破">🔒 神話突破後解鎖</button>`;
+    }
+}
         let buyOrUnequip = "";
         if(has){
             buyOrUnequip = `<button class="btn" onclick="unequipItem('${slot}'); closeEquipmentModal();">卸下</button>`;
@@ -221,10 +249,45 @@ function renderEquipmentModal(){
             buyOrUnequip = `<button class="btn" onclick="purchaseEquipment('${slot}'); closeEquipmentModal();">購買 (1000石)</button>`;
         }
         let name = has ? `${equip.name} (${rarityName})` : (slot==="weapon"?"⚔️武器":slot==="armor"?"🧥衣服":slot==="pants"?"👖褲子":"👟鞋子");
-        let rarityColor = has ? (rarityIdx===0?"#9ca3af":rarityIdx===1?"#3b82f6":rarityIdx===2?"#c026d3":"#facc15") : "#aaa";
+        let rarityColor = has ? (
+    rarityIdx===0 ? "#9ca3af" :
+    rarityIdx===1 ? "#3b82f6" :
+    rarityIdx===2 ? "#c026d3" :
+    rarityIdx===3 ? "#facc15" :
+    "#ff5bff"
+) : "#aaa";
         html += `<div class="slot-item"><div class="slot-name" style="color:${rarityColor};">${name}</div><div class="slot-stats">${statsText || "無屬性"}</div><div class="slot-rarity">${has?`稀有度：${rarityName}`:"未購買"}</div><div style="display:flex; gap:8px; margin-top:8px;">${buyOrUnequip} ${upgradeBtn}</div></div>`;
     }
     container.innerHTML = html;
+}
+function updateEquipStatusUI(){
+    const statusEl = document.getElementById("equipStatus");
+    const btnEl    = document.getElementById("unlockEquipmentBtn");
+
+    if(statusEl){
+        if(!state.equipmentUnlocked){
+            statusEl.textContent = "🔒 基礎裝備：到達第 5 層自動解鎖";
+        } else if(!state.mythicUnlocked){
+            statusEl.textContent = "⚔️ 裝備已解鎖 · 神話突破需 100 層 + 5000 石";
+        } else {
+            statusEl.textContent = "✨ 神話突破已達成 · 可升級至超級罕見";
+        }
+    }
+
+    if(btnEl){
+        if(!state.equipmentUnlocked && state.floor >= 5){
+            btnEl.style.display = "";
+            btnEl.textContent = "🔓 解鎖基礎裝備 (免費)";
+            btnEl.onclick = unlockEquipment;
+        } else if(state.equipmentUnlocked && !state.mythicUnlocked
+                  && state.floor >= 100 && state.gold >= 5000){
+            btnEl.style.display = "";
+            btnEl.textContent = "✨ 神話突破 (5000石)";
+            btnEl.onclick = unlockEquipment;
+        } else {
+            btnEl.style.display = "none";
+        }
+    }
 }
 
 // ================= 遊戲核心狀態 =================
@@ -236,7 +299,9 @@ ownedCardNames:[],
 shopDiscount:1,evolutionPoints:0,evolved:false,permanentStrength:0,gameStarted:false,
 firstTurnBonusEnergy:0,firstTurnOfBattle:true,rangerFirstAttackFree:false,
 vampireHealRatio:0.4,tempStrength:0,extraDrawUsed:false,critBonusMult:1.5,vampireHealBonus:0,
-drawReduce:0,curseDamage:0,equipmentUnlocked:false,equipment:{ weapon: null, armor: null, pants: null, boots: null },
+drawReduce:0,curseDamage:0,    equipmentUnlocked: false,
+    mythicUnlocked: false,
+    equipment: { weapon: null, armor: null, pants: null, boots: null },
 blackMarketCards: null,
 shopCards: null,
 };
@@ -253,7 +318,9 @@ function log(text){ let div=document.createElement("div");div.innerHTML=text;doc
 function heal(v){ state.hp=Math.min(state.maxHp,state.hp+v); }
 function getBaseJobStats(){ let baseHp=100, baseEnergy=4; if(state.job==="warrior"){ baseHp=120; baseEnergy=4; } else if(state.job==="mage"){ baseHp=100; baseEnergy=5; } else if(state.job==="assassin"){ baseHp=100; baseEnergy=4; } else if(state.job==="paladin"){ baseHp=150; baseEnergy=4; } else if(state.job==="ranger"){ baseHp=120; baseEnergy=4; } else if(state.job==="vampire"){ baseHp=130; baseEnergy=5; } return {baseHp, baseEnergy}; }
 function applyEvolution(){ let {baseHp, baseEnergy}=getBaseJobStats(); if(state.evolved){ switch(state.job){ case "warrior": baseHp=350; baseEnergy=7; break; case "mage": baseHp=250; baseEnergy=8; break; case "assassin": baseHp=300; baseEnergy=4; break; case "paladin": baseHp=400; baseEnergy=4; break; case "ranger": baseHp=350; baseEnergy=4; break; case "vampire": baseHp=350; baseEnergy=5; break; } } return {baseHp,baseEnergy}; }
-function setJob(job,keepProgress=false){ if(!keepProgress && state.gameStarted && !(job==="paladin"||job==="ranger"||job==="vampire")){ log("❌ 遊戲已開始，無法更換基礎職業！"); return; } state.job=job; if(!keepProgress){ state.evolved=false; state.evolutionPoints=0; state.permanentStrength=0; state.strength=0; state.relics=[]; state.unlockedCardNames=[]; state.shopDiscount=1; let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=baseHp; state.maxEnergy=baseEnergy; state.hp=state.maxHp; state.energy=state.maxEnergy; state.block=0; state.poison=0; state.deck=getInitialDeck(); state.hand=[]; state.discard=[]; state.drawReduce=0; state.curseDamage=0; state.equipmentUnlocked=false; state.equipment={ weapon: null, armor: null, pants: null, boots: null }; state.blackMarketCards=null; state.shopCards=null; }else{ let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=Math.max(state.maxHp,baseHp); state.maxEnergy=Math.max(state.maxEnergy,baseEnergy); state.hp=Math.min(state.hp,state.maxHp); state.energy=Math.min(state.energy,state.maxEnergy); let newCards=[]; if(job==="paladin") newCards=hiddenCardPool.paladin; else if(job==="ranger") newCards=hiddenCardPool.ranger; else if(job==="vampire") newCards=hiddenCardPool.vampire; for(let card of newCards) if(!state.deck.some(c=>c.name===card.name)) state.deck.push(copyCard(card)); state.rangerFirstAttackFree=false; } generateMap(); render(); log(`🎭 切換職業：${job}${keepProgress?"（保留進度）":""}`); }
+function setJob(job,keepProgress=false){ if(!keepProgress && state.gameStarted && !(job==="paladin"||job==="ranger"||job==="vampire")){ log("❌ 遊戲已開始，無法更換基礎職業！"); return; } state.job=job; if(!keepProgress){ state.evolved=false; state.evolutionPoints=0; state.permanentStrength=0; state.strength=0; state.relics=[]; state.unlockedCardNames=[]; state.shopDiscount=1; let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=baseHp; state.maxEnergy=baseEnergy; state.hp=state.maxHp; state.energy=state.maxEnergy; state.block=0; state.poison=0; state.deck=getInitialDeck(); state.hand=[]; state.discard=[]; state.drawReduce=0; state.curseDamage=0;state.equipmentUnlocked = false;
+state.mythicUnlocked = false; 
+ state.equipment={ weapon: null, armor: null, pants: null, boots: null }; state.blackMarketCards=null; state.shopCards=null; }else{ let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=Math.max(state.maxHp,baseHp); state.maxEnergy=Math.max(state.maxEnergy,baseEnergy); state.hp=Math.min(state.hp,state.maxHp); state.energy=Math.min(state.energy,state.maxEnergy); let newCards=[]; if(job==="paladin") newCards=hiddenCardPool.paladin; else if(job==="ranger") newCards=hiddenCardPool.ranger; else if(job==="vampire") newCards=hiddenCardPool.vampire; for(let card of newCards) if(!state.deck.some(c=>c.name===card.name)) state.deck.push(copyCard(card)); state.rangerFirstAttackFree=false; } generateMap(); render(); log(`🎭 切換職業：${job}${keepProgress?"（保留進度）":""}`); }
 function generateMap(){ let map = [ {type:"戰鬥",done:false},{type:"戰鬥",done:false},{type:"精英",done:false},{type:"商店",done:false}, {type:Math.random()<0.5?"休息":"寶箱",done:false},{type:Math.random()<0.5?"休息":"寶箱",done:false} ]; let eventIndex = Math.floor(Math.random() * 2); map[eventIndex] = {type:"事件", done:false}; if(Math.random() < 0.2 && map[1].type === "戰鬥") map[1] = {type:"事件", done:false}; if(state.floor % 5 === 0){ let bossIdx = Math.floor(Math.random() * map.length); map[bossIdx] = {type:"Boss", done:false}; } state.map = shuffle(map); state.blackMarketCards = null; state.shopCards = null; }
 function spawnEnemy(rank){
     // 🎵 【音效觸發】切換至戰鬥音樂
@@ -546,7 +613,21 @@ function victory() {
     }
     
     state.enemy = null;
-    state.floor++;
+state.floor++;
+
+// 🎁 第 5 层首次到达：自动解锁装备 + 赠送新手武器
+if(state.floor === 5 && !state.equipmentUnlocked){
+    state.equipmentUnlocked = true;
+    if(!state.equipment.weapon){
+        state.equipment.weapon = { name: "⚔️武器", rarity: 0 };
+        let s = getEquipStatsByRarity("weapon", 0);
+        if(s.strength) state.strength += s.strength;
+    }
+    log("<b style='color:#facc15;'>🎁 深淵試煉獎勵：解鎖裝備系統！</b>");
+    log("⚔️ 已獲得新手武器「普通品質」— <b>力量 +60</b>");
+    log("💡 點擊左側「裝備管理」查看；到「商店」購買其他部件，用魂石提升稀有度");
+    if(typeof updateEquipStatusUI === 'function') updateEquipStatusUI();
+}
     generateMap(); // ✅ 生成新地圖
     render(); // ✅ 先渲染一次，顯示地圖
     
@@ -3596,3 +3677,24 @@ function showCombatChoice(choices) {
   });
   modal.style.display = 'flex';
 }
+// 兼容旧存档：补齐字段
+if(state.mythicUnlocked === undefined) state.mythicUnlocked = false;
+
+// 让 equipStatus / unlockEquipmentBtn 跟随 render 更新
+(function hookRenderForEquip(){
+    const tryHook = () => {
+        if(typeof window.render === 'function' && !window.render._equipHooked){
+            const _orig = window.render;
+            window.render = function(){
+                _orig.apply(this, arguments);
+                if(typeof updateEquipStatusUI === 'function') updateEquipStatusUI();
+            };
+            window.render._equipHooked = true;
+        }
+    };
+    tryHook();
+    if(!(window.render && window.render._equipHooked)){
+        document.addEventListener('DOMContentLoaded', tryHook);
+        window.addEventListener('load', tryHook);
+    }
+})();
