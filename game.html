@@ -23,7 +23,7 @@
 
 <audio id="audio-menu" src="menu.mp3" loop style="display:none;"></audio>
 <audio id="audio-battle" src="battle.mp3" loop style="display:none;"></audio>
-<audio id="audio-victory" src="victory.mp3" style="display:none;"></audio>
+<audio id="audio-victory" src="victory.mp3" loop style="display:none;"></audio>
 <div class="wrap">
 <div class="panel">
  <div class="stat" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
@@ -37,8 +37,8 @@
 <button class="btn" style="background: #4a2c6d; border-color: #9b5de5; margin-top: 8px;" onclick="openP2PModal()">⚔️ 跨時空聯機競技場</button>
 <button id="equipmentBtn" class="btn" onclick="openEquipmentModal()">⚔️ 裝備管理</button>
 
-<div id="equipStatus" class="equip-summary">🔒 裝備未解鎖 (100層+5000石)</div>
-<button id="unlockEquipmentBtn" class="btn" style="background:#aa6633; display:none;" onclick="unlockEquipment()">🔓 解鎖裝備 (5000石)</button>
+<div id="equipStatus" class="equip-summary">🔒 基礎裝備：到達第 5 層自動解鎖</div>
+<button id="unlockEquipmentBtn" class="btn" style="background:#aa6633; display:none;" onclick="unlockEquipment()">🔓 解鎖基礎裝備 (免費)</button>
 <div class="stat">❤️ HP：<span id="hp"></span>/<span id="maxHp"></span></div>
 <div class="hpbar"><div id="playerHpFill" class="hpfill playerhp"></div></div>
 <div class="stat">⚡ 能量：<span id="energy"></span>/<span id="maxEnergy"></span></div>
@@ -180,6 +180,7 @@
     </div>
 </div>
 
+<script src="js/cards.js"></script>
 <script src="script.js"></script>
 
 <!-- ===== 页面入场过渡层 ===== -->
