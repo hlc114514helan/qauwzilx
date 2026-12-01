@@ -461,7 +461,16 @@ if(state.energy<energyCost){ log("⚡ 能量不足"); return; } if(card.once && 
         state.nextAttackDouble = false;
         log('🛡️ 铁壁绝境：伤害翻倍！');
     }
-    dealDamage(atkDmg); if(card.vulnerable) state.enemy.vulnerable+=card.vulnerable; break; case "block": state.block+=card.block; log(`🛡️ 獲得 ${card.block} 護甲`); break; case "poison": let poisonDmg=card.dmg+state.strength+state.tempStrength; dealDamage(poisonDmg); state.enemy.poison+=card.poison; log(`☠️ 敵人中毒 ${card.poison}`); break; case "multi": let multiBase=card.dmg+state.strength+state.tempStrength; for(let x=0;x<card.hits;x++) dealDamage(multiBase); break; case "energy": state.energy+=card.gain; draw(card.draw); log(`⚡ +${card.gain} 能量`); break; case "vul": state.enemy.vulnerable+=card.vulnerable; log(`💥 敵人易傷 ${card.vulnerable}`); break; case "buff": state.strength+=card.strength; log(`💪 力量 +${card.strength}`); break; case "poisonburst": let dmg=(state.enemy.poison||0)*3; state.enemy.hp-=dmg; state.enemy.poison=0; log(`💣 毒爆造成 ${dmg} 傷害，中毒清除`); break; case "percentdmg": let percentDmg=Math.floor(state.enemy.maxHp*card.percent); state.enemy.hp-=percentDmg; log(`🌑 深淵降臨造成 ${percentDmg} 傷害`); break; case "fullheal": state.hp=state.maxHp; log(`❤️ 生命已回滿`); let targetHandSize=10; while(state.hand.length<targetHandSize && (state.deck.length>0||state.discard.length>0)) draw(1); log(`🃏 抽滿手牌`); break; case "lifesteal": dealDamage(card.dmg+state.strength+state.tempStrength); heal(card.heal); log(`🩸 恢復 ${card.heal} HP`); break; case "heal": heal(card.heal); log(`❤️ 恢復 ${card.heal} HP`); break; case "atkblock": let abDmg=card.dmg+state.strength+state.tempStrength; dealDamage(abDmg); state.block+=card.block; log(`🛡️ 獲得 ${card.block} 護甲`); break; case "debuff": if(card.effect) card.effect(); break; } if(state.job==="vampire" && (card.type==="atk"||card.type==="multi") && card.type!=="lifesteal"){ let totalDamage=0; if(card.type==="atk") totalDamage=card.dmg+state.strength+state.tempStrength; if(card.type==="multi") totalDamage=(card.dmg+state.strength+state.tempStrength)*card.hits; let healAmount=Math.floor(totalDamage*(state.vampireHealRatio+(state.vampireHealBonus||0))); heal(healAmount); log(`🩸 吸血鬼被動：吸血 ${healAmount}`); } state.discard.push(card); if(state.enemy && state.enemy.hp<=0){ victory(); return; } render(); }
+    dealDamage(atkDmg); if(card.vulnerable) state.enemy.vulnerable+=card.vulnerable; break; case "block": state.block+=card.block; log(`🛡️ 獲得 ${card.block} 護甲`); break; case "poison": let poisonDmg=card.dmg+state.strength+state.tempStrength; dealDamage(poisonDmg); state.enemy.poison+=card.poison; log(`☠️ 敵人中毒 ${card.poison}`); break; case "multi": let multiBase=card.dmg+state.strength+state.tempStrength; for(let x=0;x<card.hits;x++) dealDamage(multiBase); break; case "energy": state.energy+=card.gain; draw(card.draw); log(`⚡ +${card.gain} 能量`); break; case "vul": state.enemy.vulnerable+=card.vulnerable; log(`💥 敵人易傷 ${card.vulnerable}`); break; case "buff": state.strength+=card.strength; log(`💪 力量 +${card.strength}`); break; case "poisonburst": let dmg=(state.enemy.poison||0)*3; state.enemy.hp-=dmg; state.enemy.poison=0; log(`💣 毒爆造成 ${dmg} 傷害，中毒清除`); break; case "percentdmg": let percentDmg=Math.floor(state.enemy.maxHp*card.percent); state.enemy.hp-=percentDmg; log(`🌑 深淵降臨造成 ${percentDmg} 傷害`); break;case "fullheal":
+    state.hp=state.maxHp;
+    log(`❤️ 生命已回滿`);
+    if(card.drawFull){
+        let targetHandSize=10;
+        while(state.hand.length<targetHandSize && (state.deck.length>0||state.discard.length>0)) draw(1);
+        log(`🃏 抽滿手牌`);
+    }
+    break;
+     case "lifesteal": dealDamage(card.dmg+state.strength+state.tempStrength); heal(card.heal); log(`🩸 恢復 ${card.heal} HP`); break; case "heal": heal(card.heal); log(`❤️ 恢復 ${card.heal} HP`); break; case "atkblock": let abDmg=card.dmg+state.strength+state.tempStrength; dealDamage(abDmg); state.block+=card.block; log(`🛡️ 獲得 ${card.block} 護甲`); break; case "debuff": if(card.effect) card.effect(); break; } if(state.job==="vampire" && (card.type==="atk"||card.type==="multi") && card.type!=="lifesteal"){ let totalDamage=0; if(card.type==="atk") totalDamage=card.dmg+state.strength+state.tempStrength; if(card.type==="multi") totalDamage=(card.dmg+state.strength+state.tempStrength)*card.hits; let healAmount=Math.floor(totalDamage*(state.vampireHealRatio+(state.vampireHealBonus||0))); heal(healAmount); log(`🩸 吸血鬼被動：吸血 ${healAmount}`); } state.discard.push(card); if(state.enemy && state.enemy.hp<=0){ victory(); return; } render(); }
 function endTurn(){ if(!state.enemy) return; while(state.hand.length) state.discard.push(state.hand.pop()); state.tempStrength=0; if(state.job==="ranger") state.rangerFirstAttackFree=false; enemyTurn(); }
 // 輔助函式：取得範圍內的隨機整數 [min, max]
 function getRandomInt(min, max) {
@@ -3697,4 +3706,271 @@ if(state.mythicUnlocked === undefined) state.mythicUnlocked = false;
         document.addEventListener('DOMContentLoaded', tryHook);
         window.addEventListener('load', tryHook);
     }
+})();
+// ================= 🩸 奸商高利貸與救命神卡系統 =================
+const LOAN_SHARK_GOD_CARDS = [
+    {
+        godCardId: "angel_judgment",
+        name: "👼 墮天聖裁",
+        cost: 0,
+        rarity: "legend",
+        type: "debuff",
+        loanPrice: 600,
+        desc: "【神卡】回滿生命、獲得 80 護甲，並對敵人造成 120 點神聖傷害"
+    },
+    {
+        godCardId: "chrono_reverse",
+        name: "⏳ 逆轉時鐘",
+        cost: 0,
+        rarity: "legend",
+        type: "debuff",
+        loanPrice: 550,
+        desc: "【神卡】回復 60% 最大生命、能量 +4、抽 4 張牌，敵人下回合攻擊減半"
+    },
+    {
+        godCardId: "hades_pact",
+        name: "🩸 冥王血契",
+        cost: 0,
+        rarity: "legend",
+        type: "debuff",
+        loanPrice: 500,
+        desc: "【神卡】吸取敵人 100 生命、獲得 50 護甲，本場力量永久 +30"
+    }
+];
+
+function executeGodLoanCard(godCardId) {
+    if (godCardId === "angel_judgment") {
+        state.hp = state.maxHp;
+        state.block += 80;
+        if (state.enemy) state.enemy.hp -= 120;
+        log("👼 【墮天聖裁】生命全滿 +80 護甲，神聖審判造成 120 傷害！");
+    } else if (godCardId === "chrono_reverse") {
+        heal(Math.floor(state.maxHp * 0.6));
+        state.energy += 4;
+        draw(4);
+        if (state.enemy) state.enemy.nextTurnAtkMod = 0.5;
+        log("⏳ 【逆轉時鐘】回復 60% 生命、能量 +4、抽 4 張牌，敵人下回合攻擊減半！");
+    } else if (godCardId === "hades_pact") {
+        if (state.enemy) state.enemy.hp -= 100;
+        heal(100);
+        state.block += 50;
+        state.strength += 30;
+        log("🩸 【冥王血契】吸取 100 生命、+50 護甲，力量 +30！");
+    }
+}
+
+// 判斷是否處於「戰鬥中瀕死」狀態（HP <= 30% 或 <= 25）
+function isPlayerNearDeath() {
+    if (!state.inBattle || !state.enemy) return false;
+    const threshold = Math.max(25, Math.floor(state.maxHp * 0.3));
+    return state.hp <= threshold;
+}
+
+// 覆寫 renderBlackMarketUI：加入還債按鈕與瀕死高利貸專區
+function renderBlackMarketUI() {
+    let modal = document.getElementById("blackMarketModal");
+    if (modal.style.display !== "flex") return;
+    document.getElementById("blackGold").innerText = state.gold;
+
+    // 1. 還債控制列
+    const debtCtrl = document.getElementById("blackDebtControl");
+    if (debtCtrl) {
+        if (state.loanDebt > 0) {
+            const payAmount = Math.min(state.gold, state.loanDebt);
+            debtCtrl.innerHTML = `
+                <span style="color:#ff6b6b; font-weight:bold; margin-right:8px;">欠款：${state.loanDebt} 石</span>
+                <button class="btn" style="background:#7a1c1c; border-color:#ff5252;" onclick="repayLoan()" ${state.gold <= 0 ? "disabled" : ""}>
+                    💸 償還欠款 (${payAmount} 石)
+                </button>
+            `;
+        } else {
+            debtCtrl.innerHTML = `<span class="small" style="color:#888;">信用良好（無欠款）</span>`;
+        }
+    }
+
+    // 2. 瀕死救命神卡高利貸專區
+    const loanZone = document.getElementById("blackMarketLoanZone");
+    if (loanZone) {
+        if (isPlayerNearDeath()) {
+            loanZone.style.display = "block";
+            const remainingLoans = Math.max(0, 3 - (state.loanCount || 0));
+            let cardsHtml = "";
+            LOAN_SHARK_GOD_CARDS.forEach((card, idx) => {
+                const needLoan = state.gold < card.loanPrice;
+                const canBorrow = remainingLoans > 0;
+                const btnText = !needLoan
+                    ? `現付購買 ${card.loanPrice} 石（直接入手牌）`
+                    : (canBorrow
+                        ? `🩸 高利貸賒帳（0石入手牌 / 欠款 +${card.loanPrice}）`
+                        : `❌ 已達本局賒帳上限 (3/3)`);
+                cardsHtml += `
+                    <div class="card legend god-card-loan" title="${getCardTooltip(card).replace(/"/g, '&quot;')}">
+                        ${cardHtml(card)}
+                        <div style="margin-top:8px;">
+                            <button class="btn" style="width:100%; background:${needLoan ? '#8b0000' : '#b8860b'}; border-color:#ff5252; font-size:12px;"
+                                onclick="buyOrLoanGodCard(${idx}, false)" ${needLoan && !canBorrow ? "disabled" : ""}>
+                                ${btnText}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            loanZone.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <strong style="color:#ff5252; font-size:15px;">🩸 瀕死救命特區（剩餘賒帳額度：${remainingLoans}/3 次）</strong>
+                    <span class="small" style="color:#ffaaaa;">神卡直接加入手牌，戰後強制扣50%戰利品且每場 +25% 利息</span>
+                </div>
+                <div class="shop-grid">${cardsHtml}</div>
+            `;
+        } else {
+            loanZone.style.display = "none";
+            loanZone.innerHTML = "";
+        }
+    }
+
+    // 3. 一般奸商商品列表
+    let area = document.getElementById("blackCards");
+    area.innerHTML = "";
+    if (!state.blackMarketCards || state.blackMarketCards.length === 0) {
+        area.innerHTML = "<div class='small'>暫無可購買卡牌</div>";
+        return;
+    }
+    state.blackMarketCards.forEach((card) => {
+        let div = document.createElement("div");
+        div.className = `card ${card.rarity}`;
+        div.setAttribute("title", getCardTooltip(card));
+        let basePrice;
+        if (state.unlockedCardNames.includes(card.name)) {
+            let originalCard = drawOnlyCardPool.find(c => c.name === card.name);
+            basePrice = originalCard ? originalCard.price : 60;
+        } else {
+            basePrice = 30 + card.cost * 10;
+        }
+        let finalPrice = Math.floor(basePrice * 3 * (state.shopDiscount || 1));
+        if (finalPrice < 1) finalPrice = 1;
+        div.innerHTML = cardHtml(card) + `<div style="margin-top:10px"><button class="btn">奸商價 ${finalPrice} 石（原價 ${Math.floor(basePrice)}）</button></div>`;
+        div.onclick = (e) => {
+            e.stopPropagation();
+            if (state.gold < finalPrice) { log("💰 魂石不足（若已瀕死，可使用上方「高利貸賒帳」救命神卡！）"); return; }
+            state.gold -= finalPrice;
+            log(`💰 奸商：購買 ${card.name}，三倍價格`);
+            state.deck.push(card);
+            state.blackMarketCards = generateBlackMarketCards();
+            renderBlackMarketUI();
+            render();
+        };
+        area.appendChild(div);
+    });
+}
+
+// 購買或賒帳取得救命神卡
+function buyOrLoanGodCard(idx, fromRescue = false) {
+    const template = LOAN_SHARK_GOD_CARDS[idx];
+    if (!template) return;
+
+    const cardCopy = copyCard(template);
+    cardCopy.godCardId = template.godCardId;
+
+    if (state.gold >= template.loanPrice) {
+        state.gold -= template.loanPrice;
+        log(`✨ 現付 ${template.loanPrice} 石購得救命神卡【${template.name}】！`);
+    } else {
+        if ((state.loanCount || 0) >= 3) {
+            log("❌ 奸商拒絕再借：已達本局高利貸上限！");
+            return;
+        }
+        state.loanDebt = (state.loanDebt || 0) + template.loanPrice;
+        state.loanCount = (state.loanCount || 0) + 1;
+        log(`🩸 簽下高利貸契約！賒帳取得【${template.name}】，欠款增加 ${template.loanPrice} 石（總欠款：${state.loanDebt} 石）`);
+    }
+
+    if (fromRescue) {
+        // 致死瞬間救援：立即觸發神卡保命效果並送入棄牌堆，防止被敵人連擊直接帶走
+        document.getElementById("loanSharkRescueModal").style.display = "none";
+        executeGodLoanCard(template.godCardId);
+        state.discard.push(cardCopy);
+        if (state.enemy && state.enemy.hp <= 0) {
+            victory();
+            return;
+        }
+        if (pendingRescueResumeTurn) {
+            pendingRescueResumeTurn = false;
+            startTurn();
+        } else {
+            render();
+        }
+    } else {
+        // 主動開啟奸商：直接塞進手牌，讓玩家本回合立刻打出
+        state.hand.push(cardCopy);
+        closeBlackMarket();
+        render();
+    }
+}
+
+// 償還高利貸
+function repayLoan() {
+    if (state.loanDebt <= 0 || state.gold <= 0) return;
+    const pay = Math.min(state.gold, state.loanDebt);
+    state.gold -= pay;
+    state.loanDebt -= pay;
+    log(`💸 償還高利貸 ${pay} 魂石，剩餘欠款：${state.loanDebt} 石`);
+    renderBlackMarketUI();
+    render();
+}
+
+// 致死瞬間開啟高利貸救援視窗
+function openLoanSharkRescueModal() {
+    const modal = document.getElementById("loanSharkRescueModal");
+    const info = document.getElementById("rescueDebtInfo");
+    const area = document.getElementById("rescueCardsArea");
+    if (!modal || !area) return;
+
+    const remaining = 3 - (state.loanCount || 0);
+    info.innerText = `目前魂石：${state.gold} ｜ 當前欠款：${state.loanDebt || 0} 石 ｜ 剩餘可賒帳次數：${remaining}/3`;
+    area.innerHTML = "";
+
+    LOAN_SHARK_GOD_CARDS.forEach((card, idx) => {
+        const div = document.createElement("div");
+        div.className = "card legend god-card-loan";
+        div.innerHTML = cardHtml(card) + `
+            <div style="margin-top:8px;">
+                <button class="btn" style="width:100%; background:#8b0000; border-color:#ff5252; font-size:12px;"
+                    onclick="buyOrLoanGodCard(${idx}, true)">
+                    ✍️ 賒帳保命（欠款 +${card.loanPrice} 石）
+                </button>
+            </div>
+        `;
+        area.appendChild(div);
+    });
+
+    modal.style.display = "flex";
+}
+
+function updateLoanDebtUI() {
+    const row = document.getElementById("loanDebtRow");
+    const val = document.getElementById("loanDebt");
+    if (!row || !val) return;
+    if ((state.loanDebt || 0) > 0) {
+        row.style.display = "block";
+        val.innerText = state.loanDebt;
+    } else {
+        row.style.display = "none";
+    }
+}
+
+// 掛載到 render() 同步更新欠款顯示
+(function hookRenderForLoanShark() {
+    const tryHook = () => {
+        if (typeof window.render === "function" && !window.render._loanHooked) {
+            const _orig = window.render;
+            window.render = function () {
+                _orig.apply(this, arguments);
+                updateLoanDebtUI();
+            };
+            window.render._loanHooked = true;
+        }
+    };
+    tryHook();
+    window.addEventListener("load", tryHook);
 })();
