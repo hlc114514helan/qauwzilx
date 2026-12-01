@@ -1044,3 +1044,54 @@ body.low-hp-mode .panel {
 }
 .choice-title { font-size: 18px; font-weight: 700; color: #facc15; margin-bottom: 8px; }
 .choice-desc  { font-size: 13px; color: #b5a08a; line-height: 1.6; }
+/* ============ 🩸 奸商高利貸救命專區 ============ */
+.loan-shark-zone {
+  background: linear-gradient(180deg, rgba(75, 12, 18, 0.92), rgba(28, 6, 10, 0.96));
+  border: 2px solid #ff4d4d;
+  border-radius: 14px;
+  padding: 14px;
+  margin: 12px 0 16px;
+  box-shadow: 0 0 24px rgba(255, 50, 50, 0.35), inset 0 0 20px rgba(255, 0, 0, 0.15);
+  animation: loanZonePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes loanZonePulse {
+  0%, 100% { box-shadow: 0 0 18px rgba(255, 50, 50, 0.3); }
+  50%      { box-shadow: 0 0 32px rgba(255, 80, 80, 0.65); }
+}
+
+.god-card-loan {
+  border-color: #ff5252 !important;
+  box-shadow: 0 0 18px rgba(255, 82, 82, 0.55) !important;
+}
+
+.loan-rescue-modal {
+  border-color: #ff5252 !important;
+  background: linear-gradient(180deg, #1f0a0d 0%, #0d0507 100%) !important;
+  box-shadow: 0 0 50px rgba(255, 40, 40, 0.45);
+}
+.float-number {
+    position: fixed;
+    z-index: 99999;
+    font-weight: 900;
+    font-size: 26px;
+    pointer-events: none;
+    transform: translate(-50%, 0);
+    text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.6);
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.4, 1);
+    will-change: transform, opacity;
+}
+.float-damage { color: #ff4d4d; }
+.float-crit   { color: #ffcc00; font-size: 32px; }
+.float-heal   { color: #4ade80; }
+.float-block  { color: #60a5fa; }
+.float-poison { color: #a78bfa; }
+.turn-pulse {
+    animation: turnPulse 1.5s ease;
+    border-radius: 10px;
+}
+@keyframes turnPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+    50%  { box-shadow: 0 0 24px 6px rgba(250, 204, 21, 0.45); }
+    100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+}
