@@ -293,7 +293,7 @@ function updateEquipStatusUI(){
 // ================= 遊戲核心狀態 =================
 let state = {
 playerName: "勇者",
-hp:80,maxHp:80,energy:3,maxEnergy:3,block:0,gold:60,floor:1,job:"warrior",strength:0,poison:0,
+hp:80,maxHp:80,energy:3,maxEnergy:3,block:0,gold:100,floor:1,job:"warrior",strength:0,poison:0,
 deck:[],hand:[],discard:[],enemy:null,map:[],relics:[],inBattle:false,usedOnceCards:[],unlockedCardNames:[],
 ownedCardNames:[],
 shopDiscount:1,evolutionPoints:0,evolved:false,permanentStrength:0,gameStarted:false,
@@ -315,7 +315,15 @@ function updatePlayerName(newName) {
 // 辅助函数
 function shuffle(arr){ let a=[...arr]; for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function log(text){ let div=document.createElement("div");div.innerHTML=text;document.getElementById("log").prepend(div);while(document.getElementById("log").children.length>80) document.getElementById("log").removeChild(document.getElementById("log").lastChild); }
-function heal(v){ state.hp=Math.min(state.maxHp,state.hp+v); }
+function heal(v) {
+    const before = state.hp;
+    state.hp = Math.min(state.maxHp, state.hp + v);
+    const healed = state.hp - before;
+    if (healed > 0 && state.inBattle) {
+        const hpBar = document.getElementById('playerHpFill');
+        if (hpBar) showFloatingNumber(hpBar, healed, 'heal');
+    }
+}
 function getBaseJobStats(){ let baseHp=100, baseEnergy=4; if(state.job==="warrior"){ baseHp=120; baseEnergy=4; } else if(state.job==="mage"){ baseHp=100; baseEnergy=5; } else if(state.job==="assassin"){ baseHp=100; baseEnergy=4; } else if(state.job==="paladin"){ baseHp=150; baseEnergy=4; } else if(state.job==="ranger"){ baseHp=120; baseEnergy=4; } else if(state.job==="vampire"){ baseHp=130; baseEnergy=5; } return {baseHp, baseEnergy}; }
 function applyEvolution(){ let {baseHp, baseEnergy}=getBaseJobStats(); if(state.evolved){ switch(state.job){ case "warrior": baseHp=350; baseEnergy=7; break; case "mage": baseHp=250; baseEnergy=8; break; case "assassin": baseHp=300; baseEnergy=4; break; case "paladin": baseHp=400; baseEnergy=4; break; case "ranger": baseHp=350; baseEnergy=4; break; case "vampire": baseHp=350; baseEnergy=5; break; } } return {baseHp,baseEnergy}; }
 function setJob(job,keepProgress=false){ if(!keepProgress && state.gameStarted && !(job==="paladin"||job==="ranger"||job==="vampire")){ log("❌ 遊戲已開始，無法更換基礎職業！"); return; } state.job=job; if(!keepProgress){ state.evolved=false; state.evolutionPoints=0; state.permanentStrength=0; state.strength=0; state.relics=[]; state.unlockedCardNames=[]; state.shopDiscount=1; let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=baseHp; state.maxEnergy=baseEnergy; state.hp=state.maxHp; state.energy=state.maxEnergy; state.block=0; state.poison=0; state.deck=getInitialDeck(); state.hand=[]; state.discard=[]; state.drawReduce=0; state.curseDamage=0;state.equipmentUnlocked = false;
@@ -390,6 +398,16 @@ function spawnEnemy(rank){
         log("🔮 法師進化：獲得30護盾");
     }
     log(`⚔️ 遭遇 ${state.enemy.name}`);
+    if (state.floor === 1 && !localStorage.getItem('abyss_tutorial_shown')) {
+    localStorage.setItem('abyss_tutorial_shown', '1');
+    setTimeout(() => {
+        log(`<b style="color:#facc15;">💡 新手提示</b>`);
+        log(`🃏 <b>點擊手牌</b>施放技能（注意能量 ⚡）`);
+        log(`🛡️ 敵人攻擊前出現 <b>QTE</b>——按對按鈕可閃避/格擋`);
+        log(`🎁 擊敗敵人後選一張卡強化牌組`);
+        log(`⚔️ 到第 5 層自動解鎖裝備系統`);
+    }, 800);
+}
     startTurn();
 }
 function draw(n){ for(let i=0;i<n;i++){ if(state.deck.length===0){ if(state.discard.length===0) break; state.deck=shuffle(state.discard); state.discard=[]; log("🔄 洗牌"); } if(state.deck.length) state.hand.push(state.deck.shift()); } if(!state.extraDrawUsed && state.relics.some(r=>r.name==="法師之眼")){ state.extraDrawUsed=true; if(state.deck.length===0){ if(state.discard.length===0) return; state.deck=shuffle(state.discard); state.discard=[]; } if(state.deck.length){ state.hand.push(state.deck.shift()); log("👁️ 法師之眼：額外抽一張牌"); } } }
@@ -424,6 +442,13 @@ function startTurn(){
     }
 
     render();
+    const handEl = document.getElementById('hand');
+if (handEl) {
+    handEl.classList.remove('turn-pulse');
+    void handEl.offsetWidth;
+    handEl.classList.add('turn-pulse');
+    setTimeout(() => handEl.classList.remove('turn-pulse'), 500);
+}
 }
 function dealDamage(dmg) {
     let isCrit = false;
@@ -433,20 +458,22 @@ function dealDamage(dmg) {
     }
     if (state.enemy.vulnerable > 0) {
         dmg = Math.floor(dmg * 1.5);
-        state.enemy.vulnerable--;   // ✅ 每次觸發易傷後消耗 1 層
+        state.enemy.vulnerable--;
         log(`💥 易傷觸發！傷害 x1.5，剩餘 ${state.enemy.vulnerable} 層`);
     }
     state.enemy.hp -= dmg;
     log(`⚔️ 造成 ${dmg} 傷害${isCrit ? " 暴擊" : ""}`);
     for (let r of state.relics) if (r.effect) r.effect("attack");
-    let enemyDiv = document.getElementById("enemyBox");
+
+    const enemyDiv = document.getElementById("enemyBox");
     if (enemyDiv) {
         enemyDiv.classList.add("damage");
-        setTimeout(() => {
-            enemyDiv.classList.remove("damage");
-        }, 180);
+        showFloatingNumber(enemyDiv, dmg, isCrit ? 'crit' : 'damage');
+        setTimeout(() => enemyDiv.classList.remove("damage"), 180);
     }
-}function playCard(i){ if(!state.enemy) return; let card=state.hand[i]; if(!card) return; let energyCost=card.cost; if(state.job==="ranger" && card.type==="atk" && !state.rangerFirstAttackFree){ energyCost=0; state.rangerFirstAttackFree=true; log("🏹 遊俠被動：首次攻擊不消耗能量"); }     // ⭐ 战术调整：本回合首次攻击免费（模块2）
+    if (isCrit) flashScreen('rgba(255, 200, 0, 0.35)', 220);
+}
+function playCard(i){ if(!state.enemy) return; let card=state.hand[i]; if(!card) return; let energyCost=card.cost; if(state.job==="ranger" && card.type==="atk" && !state.rangerFirstAttackFree){ energyCost=0; state.rangerFirstAttackFree=true; log("🏹 遊俠被動：首次攻擊不消耗能量"); }     // ⭐ 战术调整：本回合首次攻击免费（模块2）
     if (state.freeFirstAttack && (card.type === 'atk' || card.type === 'multi')) {
         energyCost = 0;
         state.freeFirstAttack = false;
@@ -593,14 +620,12 @@ function enemyTurn() {
 function applyDamageAndNextTurn(finalDamage, message) {
     state.hp -= finalDamage;
     log(`👾 ${message}`);
-
     for (let r of state.relics) if (r.effect) r.effect("hit", finalDamage);
-
-    if (state.hp <= 0) {
-        die();
-        return;
+    if (finalDamage > 0) {
+        const hpBar = document.getElementById('playerHpFill');
+        if (hpBar) showFloatingNumber(hpBar, finalDamage, 'damage');
     }
-
+    if (state.hp <= 0) { die(); return; }
     startTurn();
 }
 function victory() {
@@ -712,7 +737,7 @@ function showCardReward() {
 function die(){
     log("💀 你死亡了");
     state.floor=1;
-    state.gold=60;
+    state.gold=300;
     state.gameStarted=false;
     setJob(state.job);
     state.blackMarketCards=null;
@@ -3974,3 +3999,37 @@ function updateLoanDebtUI() {
     tryHook();
     window.addEventListener("load", tryHook);
 })();
+// ==========================================
+// 🎯 傷害飄字系統
+// ==========================================
+function showFloatingNumber(targetEl, amount, type) {
+    if (!targetEl) return;
+    const rect = targetEl.getBoundingClientRect();
+    if (!rect.width) return;
+    const el = document.createElement('div');
+    el.className = 'float-number float-' + type;
+    const sym = { damage: '−', crit: '💥 −', heal: '+', block: '🛡 +', poison: '☠ −' }[type] || '';
+    el.textContent = sym + Math.abs(amount);
+    el.style.left = (rect.left + rect.width / 2) + 'px';
+    el.style.top  = (rect.top + rect.height * 0.35) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translate(-50%, -110px) scale(0.8)';
+    }, 500);
+    setTimeout(() => el.remove(), 1200);
+}
+
+function flashScreen(color, duration) {
+    let el = document.getElementById('_screenFlash');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = '_screenFlash';
+        el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99998;opacity:0;transition:opacity .12s ease;';
+        document.body.appendChild(el);
+    }
+    el.style.background = color;
+    void el.offsetWidth;
+    el.style.opacity = '0.35';
+    setTimeout(() => { el.style.opacity = '0'; }, duration || 200);
+}
