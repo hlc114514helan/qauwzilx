@@ -112,7 +112,7 @@ function hasValidSave() {
             energy:      baseEnergy,
             maxEnergy:   baseEnergy,
             block:       0,
-            gold:        60,
+            gold:        100,
             floor:       1,
             job:         job,
             strength:    0,
