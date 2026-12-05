@@ -1,4 +1,9 @@
 // ==========================================
+// 🎯 遊戲初始數值（統一在這裡調整）
+// ==========================================
+const INITIAL_GOLD  = 100;   // 初始魂石
+const INITIAL_FLOOR = 1;     // 初始樓層
+// ==========================================
 // 音效管理器 (Audio Manager) - 核心實作
 // ==========================================
 const AudioManager = {
@@ -293,7 +298,7 @@ function updateEquipStatusUI(){
 // ================= 遊戲核心狀態 =================
 let state = {
 playerName: "勇者",
-hp:80,maxHp:80,energy:3,maxEnergy:3,block:0,gold:100,floor:1,job:"warrior",strength:0,poison:0,
+hp:80,maxHp:80,energy:3,maxEnergy:3,block:0,gold:INITIAL_GOLD,floor:INITIAL_FLOOR,job:"warrior",strength:0,poison:0,
 deck:[],hand:[],discard:[],enemy:null,map:[],relics:[],inBattle:false,usedOnceCards:[],unlockedCardNames:[],
 ownedCardNames:[],
 shopDiscount:1,evolutionPoints:0,evolved:false,permanentStrength:0,gameStarted:false,
@@ -328,7 +333,7 @@ function getBaseJobStats(){ let baseHp=100, baseEnergy=4; if(state.job==="warrio
 function applyEvolution(){ let {baseHp, baseEnergy}=getBaseJobStats(); if(state.evolved){ switch(state.job){ case "warrior": baseHp=350; baseEnergy=7; break; case "mage": baseHp=250; baseEnergy=8; break; case "assassin": baseHp=300; baseEnergy=4; break; case "paladin": baseHp=400; baseEnergy=4; break; case "ranger": baseHp=350; baseEnergy=4; break; case "vampire": baseHp=350; baseEnergy=5; break; } } return {baseHp,baseEnergy}; }
 function setJob(job,keepProgress=false){ if(!keepProgress && state.gameStarted && !(job==="paladin"||job==="ranger"||job==="vampire")){ log("❌ 遊戲已開始，無法更換基礎職業！"); return; } state.job=job; if(!keepProgress){ state.evolved=false; state.evolutionPoints=0; state.permanentStrength=0; state.strength=0; state.relics=[]; state.unlockedCardNames=[]; state.shopDiscount=1; let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=baseHp; state.maxEnergy=baseEnergy; state.hp=state.maxHp; state.energy=state.maxEnergy; state.block=0; state.poison=0; state.deck=getInitialDeck(); state.hand=[]; state.discard=[]; state.drawReduce=0; state.curseDamage=0;state.equipmentUnlocked = false;
 state.mythicUnlocked = false; 
- state.equipment={ weapon: null, armor: null, pants: null, boots: null }; state.blackMarketCards=null; state.shopCards=null; }else{ let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=Math.max(state.maxHp,baseHp); state.maxEnergy=Math.max(state.maxEnergy,baseEnergy); state.hp=Math.min(state.hp,state.maxHp); state.energy=Math.min(state.energy,state.maxEnergy); let newCards=[]; if(job==="paladin") newCards=hiddenCardPool.paladin; else if(job==="ranger") newCards=hiddenCardPool.ranger; else if(job==="vampire") newCards=hiddenCardPool.vampire; for(let card of newCards) if(!state.deck.some(c=>c.name===card.name)) state.deck.push(copyCard(card)); state.rangerFirstAttackFree=false; } generateMap(); render(); log(`🎭 切換職業：${job}${keepProgress?"（保留進度）":""}`); }
+ state.equipment={ weapon: null, armor: null, pants: null, boots: null }; state.blackMarketCards=null; state.shopCards=null;state.gold  = INITIAL_GOLD;state.floor = INITIAL_FLOOR; }else{ let {baseHp,baseEnergy}=getBaseJobStats(); state.maxHp=Math.max(state.maxHp,baseHp); state.maxEnergy=Math.max(state.maxEnergy,baseEnergy); state.hp=Math.min(state.hp,state.maxHp); state.energy=Math.min(state.energy,state.maxEnergy); let newCards=[]; if(job==="paladin") newCards=hiddenCardPool.paladin; else if(job==="ranger") newCards=hiddenCardPool.ranger; else if(job==="vampire") newCards=hiddenCardPool.vampire; for(let card of newCards) if(!state.deck.some(c=>c.name===card.name)) state.deck.push(copyCard(card)); state.rangerFirstAttackFree=false; } generateMap(); render(); log(`🎭 切換職業：${job}${keepProgress?"（保留進度）":""}`); }
 function generateMap(){ let map = [ {type:"戰鬥",done:false},{type:"戰鬥",done:false},{type:"精英",done:false},{type:"商店",done:false}, {type:Math.random()<0.5?"休息":"寶箱",done:false},{type:Math.random()<0.5?"休息":"寶箱",done:false} ]; let eventIndex = Math.floor(Math.random() * 2); map[eventIndex] = {type:"事件", done:false}; if(Math.random() < 0.2 && map[1].type === "戰鬥") map[1] = {type:"事件", done:false}; if(state.floor % 5 === 0){ let bossIdx = Math.floor(Math.random() * map.length); map[bossIdx] = {type:"Boss", done:false}; } state.map = shuffle(map); state.blackMarketCards = null; state.shopCards = null; }
 function spawnEnemy(rank){
     // 🎵 【音效觸發】切換至戰鬥音樂
@@ -4033,3 +4038,175 @@ function flashScreen(color, duration) {
     el.style.opacity = '0.35';
     setTimeout(() => { el.style.opacity = '0'; }, duration || 200);
 }
+/* ============================================================
+ * 📖 深淵新手教學系統 v2（AbyssGuide）
+ * 放在 script.js 最末尾
+ * ============================================================ */
+const AbyssGuide = (() => {
+  const KEY = 'abyss_tutorial_v2_done';
+
+  const art = {
+    job: `<svg viewBox="0 0 130 60" width="130" height="60">
+      <circle cx="22" cy="30" r="16" fill="#2a1610" stroke="#facc15" stroke-width="2"/>
+      <text x="22" y="36" text-anchor="middle" font-size="16">⚔️</text>
+      <circle cx="65" cy="30" r="16" fill="#13192e" stroke="#38bdf8" stroke-width="2"/>
+      <text x="65" y="36" text-anchor="middle" font-size="16">🔮</text>
+      <circle cx="108" cy="30" r="16" fill="#1a1224" stroke="#c084fc" stroke-width="2"/>
+      <text x="108" y="36" text-anchor="middle" font-size="16">🗡️</text></svg>`,
+    map: `<svg viewBox="0 0 130 60" width="130" height="60">
+      <rect x="6"  y="14" width="26" height="32" rx="6" fill="#2a1c14" stroke="#facc15" stroke-width="2"/>
+      <text x="19" y="35" text-anchor="middle" font-size="14">⚔️</text>
+      <rect x="38" y="14" width="26" height="32" rx="6" fill="#2a1c14" stroke="#a855f7" stroke-width="2"/>
+      <text x="51" y="35" text-anchor="middle" font-size="14">👹</text>
+      <rect x="70" y="14" width="26" height="32" rx="6" fill="#2a1c14" stroke="#4ade80" stroke-width="2"/>
+      <text x="83" y="35" text-anchor="middle" font-size="14">🛒</text>
+      <rect x="102" y="14" width="26" height="32" rx="6" fill="#2a1c14" stroke="#facc15" stroke-width="2"/>
+      <text x="115" y="35" text-anchor="middle" font-size="14">📦</text></svg>`,
+    battle: `<svg viewBox="0 0 130 60" width="130" height="60">
+      <rect x="10" y="10" width="28" height="42" rx="5" fill="#1f140e" stroke="#38bdf8" stroke-width="2"/>
+      <text x="24" y="36" text-anchor="middle" font-size="16">🎴</text>
+      <rect x="46" y="10" width="28" height="42" rx="5" fill="#1f140e" stroke="#facc15" stroke-width="2"/>
+      <text x="60" y="36" text-anchor="middle" font-size="16">🃏</text>
+      <circle cx="105" cy="30" r="18" fill="#2b1212" stroke="#facc15" stroke-width="2"/>
+      <text x="105" y="36" text-anchor="middle" font-size="16">🛡️</text></svg>`,
+    deck: `<svg viewBox="0 0 130 60" width="130" height="60">
+      <circle cx="22" cy="30" r="16" fill="#2a1e10" stroke="#facc15" stroke-width="2"/>
+      <text x="22" y="36" text-anchor="middle" font-size="16">✨</text>
+      <circle cx="65" cy="30" r="16" fill="#2a1e10" stroke="#fb923c" stroke-width="2"/>
+      <text x="65" y="36" text-anchor="middle" font-size="16">💰</text>
+      <circle cx="108" cy="30" r="16" fill="#2a1e10" stroke="#c084fc" stroke-width="2"/>
+      <text x="108" y="36" text-anchor="middle" font-size="16">🎡</text></svg>`,
+    equip: `<svg viewBox="0 0 130 60" width="130" height="60">
+      <circle cx="22" cy="30" r="16" fill="#2a1e10" stroke="#facc15" stroke-width="2"/>
+      <text x="22" y="36" text-anchor="middle" font-size="16">⚔️</text>
+      <circle cx="65" cy="30" r="16" fill="#2a1e10" stroke="#38bdf8" stroke-width="2"/>
+      <text x="65" y="36" text-anchor="middle" font-size="16">🧥</text>
+      <circle cx="108" cy="30" r="16" fill="#2a1e10" stroke="#c084fc" stroke-width="2"/>
+      <text x="108" y="36" text-anchor="middle" font-size="16">👟</text></svg>`
+  };
+
+  const STEPS = [
+    {
+      target: 'tour-job-section',
+      title: '步驟 1／5：選擇職業與查看屬性',
+      desc: '冒險前先選職業：<b>⚔️ 戰士</b>（高血量）、<b>🔮 法師</b>（多能量、多抽牌）、<b>🗡️ 刺客</b>（20% 暴擊）。左側上方可查看生命 ❤️、能量 ⚡、魂石 💰 與樓層 🏔️。',
+      art: art.job
+    },
+    {
+      target: 'tour-map-section',
+      title: '步驟 2／5：點擊地圖節點探索',
+      desc: '點擊「<b>🗺️ 深淵地圖</b>」上的節點前進：<b>⚔️ 戰鬥</b>、<b>👹 精英</b>、<b>🛒 商店</b>、<b>📦 寶箱</b>、<b>🔥 休息</b> 或 <b>❓ 事件</b>。清空全部節點後自動進入下一層。',
+      art: art.map
+    },
+    {
+      target: 'tour-battle-section',
+      title: '步驟 3／5：出牌戰鬥與 QTE',
+      desc: '戰鬥時點擊手牌施放技能，左上角藍色數字是能量消耗 ⚡。牌用完或想結束時按「<b>🔁 結束回合</b>」。敵人攻擊時會出現 QTE，按對可大幅減傷！',
+      art: art.battle
+    },
+    {
+      target: 'tour-deck-section',
+      title: '步驟 4／5：強化牌組',
+      desc: '擊敗敵人後可選一張獎勵卡。魂石可到「<b>✨ 抽卡</b>」解鎖新卡、「<b>💰 奸商</b>」高價購買、「<b>🎡 幸運轉盤</b>」試手氣。到第 5 層還會自動解鎖裝備系統！',
+      art: art.deck
+    },
+    {
+      target: 'equipmentBtn',
+      title: '步驟 5／5：裝備與稀有度升級',
+      desc: '裝備分武器、衣服、褲子、鞋子。用魂石可把裝備從 <b>普通 → 稀有 → 史詩 → 傳說 → 超級罕見</b> 逐步升級，屬性大幅提升；100 層後還能「神話突破」！',
+      art: art.equip
+    }
+  ];
+
+  let idx = 0;
+  let open = false;
+
+  const $ = id => document.getElementById(id);
+
+  function clearHighlight() {
+    document.querySelectorAll('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
+  }
+
+  function paint() {
+    if (!open) return;
+    const step = STEPS[idx];
+    if (!step) return finish();
+
+    clearHighlight();
+    const el = $(step.target);
+    if (el) {
+      el.classList.add('tut-highlight');
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      catch (_) { el.scrollIntoView(); }
+    }
+
+    const tag = $('tutStepTag');
+    if (tag) tag.textContent = `新手教學 ${idx + 1} / ${STEPS.length}`;
+
+    const artEl = $('tutIllustration');
+    if (artEl) artEl.innerHTML = step.art || '';
+
+    const titleEl = $('tutTitle');
+    if (titleEl) titleEl.textContent = step.title;
+
+    const descEl = $('tutDesc');
+    if (descEl) descEl.innerHTML = step.desc;
+
+    const prevBtn = $('tutPrevBtn');
+    if (prevBtn) prevBtn.style.visibility = idx === 0 ? 'hidden' : 'visible';
+
+    const nextBtn = $('tutNextBtn');
+    if (nextBtn) nextBtn.textContent = idx === STEPS.length - 1 ? '開始冒險 ✓' : '下一步 ▸';
+  }
+
+  function onKey(e) {
+    if (!open) return;
+    if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(); }
+  }
+
+  function start(force = false) {
+    if (open) return;
+    if (!force && localStorage.getItem(KEY) === '1') return;
+    idx = 0;
+    open = true;
+    const overlay = $('tutorialOverlay');
+    if (overlay) overlay.style.display = 'flex';
+    paint();
+    document.addEventListener('keydown', onKey, true);
+  }
+
+  function next() {
+    if (!open) return;
+    idx++;
+    if (idx >= STEPS.length) return finish();
+    paint();
+  }
+
+  function prev() {
+    if (!open) return;
+    if (idx > 0) idx--;
+    paint();
+  }
+
+  function finish() {
+    if (!open) return;
+    open = false;
+    localStorage.setItem(KEY, '1');
+    clearHighlight();
+    const overlay = $('tutorialOverlay');
+    if (overlay) overlay.style.display = 'none';
+    document.removeEventListener('keydown', onKey, true);
+  }
+
+  function reset() {
+    localStorage.removeItem(KEY);
+    start(true);
+  }
+
+  // 首次載入自動啟動
+  window.addEventListener('load', () => setTimeout(() => start(false), 600));
+
+  return { start, next, prev, finish, reset };
+})();
