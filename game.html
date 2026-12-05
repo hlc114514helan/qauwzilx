@@ -3,102 +3,148 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
-
 <title>深淵符文 | 神裝覺醒</title>
-
 <link rel="stylesheet" href="style.css">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
-<!-- 完美格擋 QTE 彈窗 UI -->
-  <div id="parry-overlay" class="hidden">
-    <h2 style="color: #ffcc00; margin: 0; font-size: 24px;">⚡ 預判格擋！選 2 個點 ⚡</h2>
-    <div id="parry-timer-bar"><div id="parry-timer-fill"></div></div>
-    <div class="parry-nodes" id="parry-nodes-container"></div>
-  </div>
-
-</body>
 <body>
+
+<!-- 完美格擋 QTE 彈窗 UI -->
+<div id="parry-overlay" class="hidden">
+  <h2 style="color: #ffcc00; margin: 0; font-size: 24px;">⚡ 預判格擋！選 2 個點 ⚡</h2>
+  <div id="parry-timer-bar"><div id="parry-timer-fill"></div></div>
+  <div class="parry-nodes" id="parry-nodes-container"></div>
+</div>
 
 <audio id="audio-menu" src="menu.mp3" loop style="display:none;"></audio>
 <audio id="audio-battle" src="battle.mp3" loop style="display:none;"></audio>
 <audio id="audio-victory" src="victory.mp3" loop style="display:none;"></audio>
+
 <div class="wrap">
-<div class="panel">
- <div class="stat" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-    <h2><span>🧍名稱：</span>
-    <input type="text" id="playerNameInput" value="勇者" placeholder="輸入名字..." 
-           style="background: #120c0a; border: 1px solid #5f4632; color: #f5e6c8; padding: 4px 8px; border-radius: 6px; width: 120px;"
-           onchange="updatePlayerName(this.value)">
-</div></h2>
+  <!-- ================= 左欄：角色狀態與功能（保留原結構 + 職業徽章） ================= -->
+  <div class="panel" id="panel-left">
+    <div class="player-header-box">
+      <div id="jobAvatarBox" class="job-avatar-frame" title="職業徽章"></div>
+      <div class="stat" style="display: flex; align-items: center; gap: 6px; margin: 0; flex: 1;">
+        <h2 style="font-size: 16px; margin: 0; display: flex; align-items: center; gap: 6px;">
+          <span>名稱：</span>
+          <input type="text" id="playerNameInput" value="勇者" placeholder="輸入名字..."
+                 style="background: #120c0a; border: 1px solid #5f4632; color: #f5e6c8; padding: 4px 8px; border-radius: 6px; width: 110px;"
+                 onchange="updatePlayerName(this.value)">
+        </h2>
+      </div>
+    </div>
 
-<button class="btn" onclick="goToStockGame()" style="background: #2d7a4a; border-color: #4ecdc4; margin-top: 8px;">📈 深淵股市</button>
-<button class="btn" style="background: #4a2c6d; border-color: #9b5de5; margin-top: 8px;" onclick="openP2PModal()">⚔️ 跨時空聯機競技場</button>
-<button id="equipmentBtn" class="btn" onclick="openEquipmentModal()">⚔️ 裝備管理</button>
+    <div class="toprow" style="margin-top: 4px;">
+      <button class="btn" onclick="goToStockGame()" style="background: #2d7a4a; border-color: #4ecdc4;">📈 深淵股市</button>
+      <button class="btn" style="background: #4a2c6d; border-color: #9b5de5;" onclick="openP2PModal()">⚔️ 聯機競技場</button>
+      <button id="equipmentBtn" class="btn" onclick="openEquipmentModal()">⚔️ 裝備管理</button>
+    </div>
 
-<div id="equipStatus" class="equip-summary">🔒 基礎裝備：到達第 5 層自動解鎖</div>
-<button id="unlockEquipmentBtn" class="btn" style="background:#aa6633; display:none;" onclick="unlockEquipment()">🔓 解鎖基礎裝備 (免費)</button>
-<div class="stat">❤️ HP：<span id="hp"></span>/<span id="maxHp"></span></div>
-<div class="hpbar"><div id="playerHpFill" class="hpfill playerhp"></div></div>
-<div class="stat">⚡ 能量：<span id="energy"></span>/<span id="maxEnergy"></span></div>
-<div class="stat">🛡️ 護甲：<span id="block"></span></div>
-<div class="stat">💰 魂石：<span id="gold"></span></div>
-<div class="stat">🏔️ 樓層：<span id="floor"></span></div>
-<div class="stat">☠️ 中毒：<span id="poison"></span></div>
-<div class="stat">💪 力量：<span id="strength"></span></div>
-<div class="stat">🌟 進化點數：<span id="evoPoints"></span></div>
-<button id="evolveBtn" class="btn evolution-btn" onclick="evolveJob()">🌟 職業進化</button>
-<div id="hiddenJobBtn" style="margin-top:8px;"></div>
-<h3>🎭 職業</h3>
-<div class="toprow">
-<button class="btn" id="jobWarrior" onclick="setJob('warrior')">⚔️ 戰士</button>
-<button class="btn" id="jobMage" onclick="setJob('mage')">🔮 法師</button>
-<button class="btn" id="jobAssassin" onclick="setJob('assassin')">🗡️ 刺客</button>
-</div>
-<div id="jobInfo" class="small"></div>
-<div id="evolvedInfo" class="small" style="color:#ffaa66;"></div>
-<h3>📦 牌組</h3>
-<div class="stat">抽牌堆：<span id="deckCount"></span></div>
-<div class="stat">棄牌堆：<span id="discardCount"></span></div>
-<div class="toprow">
-<button class="btn" onclick="openDeckView()">查看牌組</button>
-<button class="btn" onclick="openDrawModal()">✨ 抽卡</button>
-<button class="btn" onclick="openBlackMarket()">💰 奸商</button>
-<button class="btn" onclick="openWheelModal()">🎡 幸運轉盤</button>
-</div>
-<div class="audio-controls" style="margin-bottom: 16px; padding: 10px; background: rgba(0,0,0,0.4); border: 1px solid #5f4632; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-    <button id="muteBtn" class="btn" style="margin: 0; padding: 4px 12px; font-size: 13px; min-width: 90px;" onclick="AudioManager.toggleMute()">🔊 音效：開</button>
-    <div style="display: flex; align-items: center; gap: 4px; flex: 1;">
+    <div id="equipStatus" class="equip-summary">🔒 基礎裝備：到達第5層自動解鎖</div>
+    <button id="unlockEquipmentBtn" class="btn" style="background:#aa6633; display:none;" onclick="unlockEquipment()">🔓 解鎖基礎裝備 (免費)</button>
+
+    <div class="stat">❤️ HP：<span id="hp"></span>/<span id="maxHp"></span></div>
+    <div class="hpbar"><div id="playerHpFill" class="hpfill playerhp"></div></div>
+    <div class="stat">⚡ 能量：<span id="energy"></span>/<span id="maxEnergy"></span></div>
+    <div class="stat">🛡️ 護甲：<span id="block"></span></div>
+    <div class="stat">💰 魂石：<span id="gold"></span></div>
+    <div class="stat">🏔️ 樓層：<span id="floor"></span></div>
+    <div class="stat">☠️ 中毒：<span id="poison"></span></div>
+    <div class="stat">💪 力量：<span id="strength"></span></div>
+    <div class="stat">🌟 進化點數：<span id="evoPoints"></span></div>
+    <button id="evolveBtn" class="btn evolution-btn" onclick="evolveJob()">🌟 職業進化</button>
+    <div id="hiddenJobBtn" style="margin-top:8px;"></div>
+
+    <div id="tour-job-section">
+      <h3>🎭 職業</h3>
+      <div class="toprow">
+        <button class="btn" id="jobWarrior" onclick="setJob('warrior')">⚔️ 戰士</button>
+        <button class="btn" id="jobMage" onclick="setJob('mage')">🔮 法師</button>
+        <button class="btn" id="jobAssassin" onclick="setJob('assassin')">🗡️ 刺客</button>
+      </div>
+      <div id="jobInfo" class="small"></div>
+      <div id="evolvedInfo" class="small" style="color:#ffaa66;"></div>
+    </div>
+
+    <div id="tour-deck-section">
+      <h3>📦 牌組</h3>
+      <div class="stat">抽牌堆：<span id="deckCount"></span> ｜ 棄牌堆：<span id="discardCount"></span></div>
+      <div class="toprow">
+        <button class="btn" onclick="openDeckView()">查看牌組</button>
+        <button class="btn" onclick="openDrawModal()">✨ 抽卡</button>
+        <button class="btn" onclick="openBlackMarket()">💰 奸商</button>
+        <button class="btn" onclick="openWheelModal()">🎡 幸運轉盤</button>
+      </div>
+    </div>
+
+    <div class="audio-controls" style="margin-top: 12px; margin-bottom: 12px; padding: 10px; background: rgba(0,0,0,0.4); border: 1px solid #5f4632; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+      <button id="muteBtn" class="btn" style="margin: 0; padding: 4px 12px; font-size: 13px; min-width: 90px;" onclick="AudioManager.toggleMute()">🔊 音效：開</button>
+      <div style="display: flex; align-items: center; gap: 4px; flex: 1;">
         <span style="font-size: 12px; color: #f5e6c8; white-space: nowrap;">音量：</span>
         <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.5" style="width: 100%; cursor: pointer;" oninput="AudioManager.setVolume(this.value)">
+      </div>
     </div>
-</div>
-<h3>🧿 遺物</h3>
-<div id="relics"></div>
-</div>
-<div class="panel">
-<h2>🗺️ 深淵地圖</h2>
-<div id="map" class="map"></div>
-<h2 style="margin-top:18px">👾 敵人</h2>
-<div id="enemyArea"></div>
-<div class="battle-controls">
-<div class="action-buttons">
-<button class="btn" onclick="endTurn()">🔁 結束回合</button>
-<button class="btn" onclick="saveGame()">💾 存檔</button>
-<button class="btn" onclick="loadGame()">📀 讀檔</button>
-</div>
-</div>
-<h2 style="margin-top:18px">🎴 手牌</h2>
-<div id="hand" class="hand"></div>
-</div>
-<div class="panel">
-<h2>📜 冒險日誌</h2>
-<div id="log" class="log"></div>
-</div>
+
+    <h3>🧿 遺物</h3>
+    <div id="relics"></div>
+  </div>
+
+  <!-- ================= 中欄：地圖、敵人與手牌（保留原結構 + 插畫與教學提示） ================= -->
+  <div class="panel" id="panel-center">
+    <!-- 新手快捷提示條 -->
+    <div id="quickTipBanner" class="quick-tip-banner">
+      <span id="quickTipText">💡 <b>新手提示：</b>先在左側確認職業，接著點擊下方「深淵地圖」節點開始冒險！</span>
+      <button class="btn tip-btn" onclick="AbyssGuide.start(true)">📖 新手教學</button>
+    </div>
+
+    <div id="tour-map-section">
+      <h2>🗺️ 深淵地圖</h2>
+      <div id="map" class="map"></div>
+    </div>
+
+    <h2 style="margin-top:18px">👾 敵人</h2>
+    <div id="enemyArea"></div>
+
+    <div class="battle-controls" id="tour-battle-section">
+      <div class="action-buttons">
+        <button class="btn" onclick="endTurn()">🔁 結束回合</button>
+        <button class="btn" onclick="saveGame()">💾 存檔</button>
+        <button class="btn" onclick="loadGame()">📀 讀檔</button>
+        <button class="btn" style="background:#3d2b1f; border-color:#d7ab6d;" onclick="AbyssGuide.start(true)">📖 新手教學</button>
+      </div>
+    </div>
+
+    <h2 style="margin-top:18px">🎴 手牌</h2>
+    <div id="hand" class="hand"></div>
+  </div>
+
+  <!-- ================= 右欄：冒險日誌 ================= -->
+  <div class="panel" id="panel-right">
+    <h2>📜 冒險日誌</h2>
+    <div id="log" class="log"></div>
+  </div>
 </div>
 
-<!-- 模态框 -->
+<!-- ================= 新手教學導覽彈窗 ================= -->
+<div id="tutorialOverlay" class="tutorial-overlay" style="display:none;">
+  <div class="tutorial-box">
+    <div class="tutorial-header">
+      <span id="tutStepTag" class="tut-step-tag">新手教學 1 / 4</span>
+      <button class="tut-close" onclick="AbyssGuide.finish()">✕ 略過</button>
+    </div>
+    <div id="tutIllustration" class="tut-art"></div>
+    <h3 id="tutTitle">歡迎來到深淵符文！</h3>
+    <p id="tutDesc">讓我們花 15 秒快速了解介面操作，輕鬆挑戰深淵百層。</p>
+    <div class="tutorial-footer">
+      <button class="btn" id="tutPrevBtn" onclick="AbyssGuide.prev()" style="background:#3a281c;">◂ 上一步</button>
+      <button class="btn" id="tutNextBtn" onclick="AbyssGuide.next()" style="background:#8b5a2b; border-color:#facc15;">下一步 ▸</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模態框（完整保留原有 ID） -->
 <div class="modal" id="shopModal"><div class="modal-content"><h2>🛒 商店</h2><div>魂石：<span id="shopGold"></span></div><div id="shopCards" class="shop-grid"></div><div style="margin-top:18px; display:flex; gap:12px; flex-wrap:wrap; align-items:center;"><button class="btn" onclick="refreshShop()">🔄 刷新商品 (50石)</button><button class="btn" onclick="healShop()">❤️ 回復30HP（25）</button><button class="btn" onclick="removeCardShop()">🗑️ 刪除卡牌（35）</button><button class="btn" onclick="closeShop()">離開商店</button></div></div></div>
 <div class="modal" id="blackMarketModal"><div class="modal-content"><h2>💰 奸商（三倍價格）</h2><p class="small">戰鬥中也可購買，購買後立即刷新商品</p><div>魂石：<span id="blackGold"></span></div><div id="blackCards" class="shop-grid"></div><button class="btn" onclick="closeBlackMarket()">關閉</button></div></div>
 <div class="modal" id="rewardModal"><div class="modal-content"><h2>🎁 選擇一張卡牌</h2><div id="rewardCards" class="reward-grid"></div></div></div>
@@ -108,97 +154,235 @@
 <div class="modal" id="wheelModal"><div class="modal-content"><h2>🎡 幸運轉盤</h2><p class="small">花費 60 魂石，指針停止處即為獲得的卡牌（直接加入牌組）</p><div class="wheel-container"><canvas id="wheelCanvas" width="500" height="500"></canvas><div class="pointer"></div><div class="wheel-center"></div></div><button id="wheelSpinBtn" class="wheel-button">開始旋轉</button><div id="wheelResultText" class="result-text"></div><button class="btn" onclick="closeWheelModal()" style="margin-top:20px;">關閉</button></div></div>
 <div class="modal" id="equipmentModal"><div class="modal-content" style="width:650px;"><h2>⚔️ 裝備管理・稀有度升級</h2><div id="equipmentSlots"></div><button class="btn" onclick="closeEquipmentModal()">關閉</button></div></div>
 
-
 <!-- ⚔️ P2P 獨立全螢幕競技場畫面 -->
 <div id="p2pModal" class="p2p-fullscreen-arena" style="display:none;">
-    <div class="arena-wrapper">
-        <div class="arena-header">
-            <h1>⚔️ 跨時空聯機競技場</h1>
-            <p>Peer-to-Peer Realtime Arena</p>
-        </div>
-        
-        <!-- 【區域 A】連線與大廳設定區 (開戰後會自動隱藏) -->
-        <div id="p2p-setup-zone" class="arena-setup-panel">
-            <div class="setup-row">
-                <button class="btn host-btn" onclick="initP2PHost()">1. 創建房間 (成為房東)</button>
-                <div class="id-display-box">
-                    <span id="my-peer-id" class="selectable-id"></span>
-                </div>
-                <button class="btn copy-btn" onclick="copyPeerID()">📋 複製聯機碼</button>
-            </div>
-            <div class="setup-row">
-                <input type="text" id="peer-target-id" placeholder="請輸入對方的房間聯機碼..." class="arena-input">
-                <button class="btn join-btn" onclick="connectToPeer()">2. 跨越虛空加入對戰</button>
-            </div>
-            <div id="p2p-status" class="arena-status-text">目前狀態：等待裂縫開啟...</div>
-        </div>
+  <div class="arena-wrapper">
+    <div class="arena-header">
+      <h1>⚔️ 跨時空聯機競技場</h1>
+      <p>Peer-to-Peer Realtime Arena</p>
+    </div>
+    <div id="p2p-setup-zone" class="arena-setup-panel">
+      <div class="setup-row">
+        <button class="btn host-btn" onclick="initP2PHost()">1. 創建房間 (成為房東)</button>
+        <div class="id-display-box"><span id="my-peer-id" class="selectable-id"></span></div>
+        <button class="btn copy-btn" onclick="copyPeerID()">📋 複製聯機碼</button>
+      </div>
+      <div class="setup-row">
+        <input type="text" id="peer-target-id" placeholder="請輸入對方的房間聯機碼..." class="arena-input">
+        <button class="btn join-btn" onclick="connectToPeer()">2. 跨越虛空加入對戰</button>
+      </div>
+      <div id="p2p-status" class="arena-status-text">目前狀態：等待裂縫開啟...</div>
+    </div>
 
-<!-- 【區域 B】史詩級戰鬥主面板 -->
-<div id="p2p-battle-zone" class="arena-battle-board" style="display: none;">
-    <div class="fighter-container">
-        <!-- 我方 -->
+    <div id="p2p-battle-zone" class="arena-battle-board" style="display: none;">
+      <div class="fighter-container">
         <div class="fighter-card my-side">
-            <div class="fighter-tag">YOU</div>
-            <div class="fighter-job" id="p2p-my-job">-</div>
-            <div class="hp-bar-outer"><div id="my-hp-bar" class="hp-bar-inner" style="width:100%;"></div></div>
-            <div class="fighter-hp">HP: <span id="p2p-my-hp">500</span></div>
-            <div class="fighter-status">🛡️ 護甲: <span id="p2p-my-block">0</span> &nbsp; ☠️ 中毒: <span id="p2p-my-poison">0</span></div>
+          <div class="fighter-tag">YOU</div>
+          <div class="fighter-job" id="p2p-my-job">-</div>
+          <div class="hp-bar-outer"><div id="my-hp-bar" class="hp-bar-inner" style="width:100%;"></div></div>
+          <div class="fighter-hp">HP: <span id="p2p-my-hp">500</span></div>
+          <div class="fighter-status">🛡️ 護甲: <span id="p2p-my-block">0</span> &nbsp; ☠️ 中毒: <span id="p2p-my-poison">0</span></div>
         </div>
         <div class="vs-sign">VS</div>
-        <!-- 對手 -->
         <div class="fighter-card enemy-side">
-            <div class="fighter-tag">ENEMY</div>
-            <div class="fighter-job" id="p2p-enemy-job">-</div>
-            <div class="hp-bar-outer"><div id="enemy-hp-bar" class="hp-bar-inner" style="width:100%;"></div></div>
-            <div class="fighter-hp">HP: <span id="p2p-enemy-hp">500</span></div>
-            <div class="fighter-status">🛡️ 護甲: <span id="p2p-enemy-block">0</span> &nbsp; ☠️ 中毒: <span id="p2p-enemy-poison">0</span></div>
+          <div class="fighter-tag">ENEMY</div>
+          <div class="fighter-job" id="p2p-enemy-job">-</div>
+          <div class="hp-bar-outer"><div id="enemy-hp-bar" class="hp-bar-inner" style="width:100%;"></div></div>
+          <div class="fighter-hp">HP: <span id="p2p-enemy-hp">500</span></div>
+          <div class="fighter-status">🛡️ 護甲: <span id="p2p-enemy-block">0</span> &nbsp; ☠️ 中毒: <span id="p2p-enemy-poison">0</span></div>
         </div>
-    </div>
+      </div>
 
-    <!-- 回合提示 -->
-    <div id="p2p-turn-indicator" class="arena-turn-banner">等待對手連線...</div>
+      <div id="p2p-turn-indicator" class="arena-turn-banner">等待對手連線...</div>
 
-    <!-- 手牌區域（僅在自己的回合顯示） -->
-    <div id="p2p-hand-area" style="margin: 16px 0;">
+      <div id="p2p-hand-area" style="margin: 16px 0;">
         <div id="p2p-hand" class="p2p-hand"></div>
         <div style="display: flex; gap: 12px; justify-content: center; margin-top: 12px;">
-            <button id="p2p-btn-confirm" class="btn" onclick="confirmP2PPlay()" disabled style="background:#2dff7a; color:#000;">⚔️ 確認出牌 (已選 0/3)</button>
-            <button id="p2p-btn-skip" class="btn" onclick="skipP2PTurn()" style="background:#555;">⏭️ 跳過回合</button>
+          <button id="p2p-btn-confirm" class="btn" onclick="confirmP2PPlay()" disabled style="background:#2dff7a; color:#000;">⚔️ 確認出牌 (已選 0/3)</button>
+          <button id="p2p-btn-skip" class="btn" onclick="skipP2PTurn()" style="background:#555;">⏭️ 跳過回合</button>
         </div>
+      </div>
+
+      <div id="p2p-enemy-hand-info" style="text-align:center; color:#aaa; font-size:14px; margin-bottom:10px;"></div>
     </div>
 
-    <!-- 對手持牌（只顯示已選數量） -->
-    <div id="p2p-enemy-hand-info" style="text-align:center; color:#aaa; font-size:14px; margin-bottom:10px;"></div>
-</div>
-        <!-- 【區域 C】下方：日誌與退出 -->
-        <div class="arena-footer">
-            <div id="p2p-log" class="arena-live-log">
-                [系統] 虛空競技場已就緒。
-            </div>
-            <button class="btn quit-btn" onclick="closeP2PModal()">放棄對決 · 關閉退出</button>
-        </div>
+    <div class="arena-footer">
+      <div id="p2p-log" class="arena-live-log">[系統] 虛空競技場已就緒。</div>
+      <button class="btn quit-btn" onclick="closeP2PModal()">放棄對決 · 關閉退出</button>
     </div>
+  </div>
 </div>
 
 <script src="js/cards.js"></script>
 <script src="script.js"></script>
 
-<!-- ===== 页面入场过渡层 ===== -->
+<!-- ================= 小圖片插畫生成器 + 新手教學控制器 ================= -->
+<script>
+const GameArt = {
+  // 1. 職業專屬 SVG 徽章
+  getJobSvg(job) {
+    const map = {
+      warrior: `<svg viewBox="0 0 64 64" width="44" height="44"><circle cx="32" cy="32" r="30" fill="#2a1610" stroke="#facc15" stroke-width="2"/><path d="M20 44 L44 20 M40 18 L46 24 M18 40 L24 46" stroke="#e5e7eb" stroke-width="3.5" stroke-linecap="round"/><path d="M44 44 L20 20 M24 18 L18 24 M46 40 L40 46" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/><path d="M32 16 L44 22 V34 C44 42 32 48 32 48 C32 48 20 42 20 34 V22 Z" fill="rgba(220,38,38,0.45)" stroke="#f87171" stroke-width="2"/></svg>`,
+      mage: `<svg viewBox="0 0 64 64" width="44" height="44"><circle cx="32" cy="32" r="30" fill="#13192e" stroke="#38bdf8" stroke-width="2"/><polygon points="32,12 48,44 16,44" fill="none" stroke="#38bdf8" stroke-width="2"/><polygon points="32,52 48,20 16,20" fill="none" stroke="#a855f7" stroke-width="2"/><circle cx="32" cy="32" r="7" fill="#38bdf8"/></svg>`,
+      assassin: `<svg viewBox="0 0 64 64" width="44" height="44"><circle cx="32" cy="32" r="30" fill="#1a1224" stroke="#c084fc" stroke-width="2"/><path d="M22 46 L38 16 L42 20 L26 48 Z" fill="#e5e7eb"/><path d="M42 46 L26 16 L22 20 L38 48 Z" fill="#a855f7"/><circle cx="32" cy="34" r="4" fill="#4ade80"/></svg>`,
+      paladin: `<svg viewBox="0 0 64 64" width="44" height="44"><circle cx="32" cy="32" r="30" fill="#2b210e" stroke="#fde047" stroke-width="2"/><path d="M32 14 V50 M18 28 H46" stroke="#fde047" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="28" r="10" fill="none" stroke="#fff" stroke-width="2"/></svg>`,
+      ranger: `<svg viewBox="0 0 64 64" width="44" height="44"><circle cx="32" cy="32" r="30" fill="#11261b" stroke="#4ade80" stroke-width="2"/><path d="M22 16 Q46 32 22 48" fill="none" stroke="#d97706" stroke-width="3.5"/><line x1="22" y1="16" x2="22" y2="48" stroke="#e5e7eb" stroke-width="1.5"/><line x1="16" y1="32" x2="48" y2="32" stroke="#4ade80" stroke-width="2.5"/><polygon points="48,32 41,28 41,36" fill="#4ade80"/></svg>`,
+      vampire: `<svg viewBox="0 0 64 64" width="44" height="44"><circle cx="32" cy="32" r="30" fill="#290d14" stroke="#f43f5e" stroke-width="2"/><path d="M14 32 Q22 20 32 28 Q42 20 50 32 Q42 36 38 42 L32 34 L26 42 Q22 36 14 32 Z" fill="#e11d48"/><circle cx="28" cy="28" r="2" fill="#fff"/><circle cx="36" cy="28" r="2" fill="#fff"/></svg>`
+    };
+    return map[job] || map.warrior;
+  },
+
+  // 2. 怪物立繪 / 非戰鬥營火插畫
+  getEnemySvg(enemy) {
+    if (!enemy) {
+      // 非戰鬥狀態：深淵營火與符文羅盤插畫（彌補空虛）
+      return `
+        <div class="idle-altar-art">
+          <svg viewBox="0 0 180 110" width="160" height="96">
+            <ellipse cx="90" cy="94" rx="58" ry="10" fill="rgba(250,204,21,0.12)" stroke="#5f4632" stroke-width="1.5"/>
+            <line x1="62" y1="92" x2="118" y2="82" stroke="#78350f" stroke-width="6" stroke-linecap="round"/>
+            <line x1="118" y1="92" x2="62" y2="82" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>
+            <path d="M90 26 C106 46 112 64 90 84 C68 64 74 46 90 26 Z" fill="#f97316"/>
+            <path d="M90 42 C100 54 102 68 90 82 C78 68 80 54 90 42 Z" fill="#facc15"/>
+            <circle cx="72" cy="32" r="2" fill="#fde047"/>
+            <circle cx="108" cy="24" r="2.5" fill="#fb923c"/>
+            <circle cx="96" cy="16" r="1.8" fill="#fef08a"/>
+          </svg>
+          <div class="idle-altar-text">🔥 深淵營地平安無事 · 點擊上方地圖節點繼續探索</div>
+        </div>`;
+    }
+    if (enemy.rank === 'boss') {
+      return `<svg class="enemy-portrait boss-art" viewBox="0 0 120 110" width="110" height="100">
+        <circle cx="60" cy="58" r="44" fill="rgba(220,38,38,0.18)" stroke="#facc15" stroke-width="2" stroke-dasharray="6 4"/>
+        <path d="M26 42 L14 14 L38 30 Z" fill="#991b1b" stroke="#facc15" stroke-width="1.5"/>
+        <path d="M94 42 L106 14 L82 30 Z" fill="#991b1b" stroke="#facc15" stroke-width="1.5"/>
+        <path d="M32 36 C32 20 88 20 88 36 L84 82 L60 96 L36 82 Z" fill="#291518" stroke="#ef4444" stroke-width="2.5"/>
+        <polygon points="42,48 54,54 42,58" fill="#facc15"/>
+        <polygon points="78,48 66,54 78,58" fill="#facc15"/>
+        <path d="M44 74 L52 68 L60 76 L68 68 L76 74" fill="none" stroke="#f87171" stroke-width="2.5"/>
+      </svg>`;
+    }
+    if (enemy.rank === 'elite') {
+      return `<svg class="enemy-portrait elite-art" viewBox="0 0 120 110" width="104" height="94">
+        <circle cx="60" cy="56" r="40" fill="rgba(168,85,247,0.18)" stroke="#c084fc" stroke-width="2"/>
+        <path d="M34 32 L24 16 L44 26 Z" fill="#6b21a8"/>
+        <path d="M86 32 L96 16 L76 26 Z" fill="#6b21a8"/>
+        <rect x="36" y="28" width="48" height="54" rx="14" fill="#1e132b" stroke="#a855f7" stroke-width="2.5"/>
+        <circle cx="48" cy="50" r="5" fill="#e879f9"/>
+        <circle cx="72" cy="50" r="5" fill="#e879f9"/>
+        <path d="M46 70 H74" stroke="#c084fc" stroke-width="3" stroke-linecap="round"/>
+      </svg>`;
+    }
+    return `<svg class="enemy-portrait normal-art" viewBox="0 0 120 110" width="96" height="88">
+      <circle cx="60" cy="56" r="36" fill="rgba(239,68,68,0.12)" stroke="#7f1d1d" stroke-width="1.5"/>
+      <path d="M36 68 C32 36 88 36 84 68 C80 86 40 86 36 68 Z" fill="#261717" stroke="#dc2626" stroke-width="2"/>
+      <circle cx="49" cy="54" r="4.5" fill="#ef4444"/>
+      <circle cx="71" cy="54" r="4.5" fill="#ef4444"/>
+      <path d="M48 70 Q60 62 72 70" fill="none" stroke="#fca5a5" stroke-width="2"/>
+    </svg>`;
+  },
+
+  // 3. 卡牌類型小插畫
+  getCardIcon(type) {
+    const icons = {
+      atk: `<svg viewBox="0 0 40 40" width="32" height="32"><line x1="8" y1="32" x2="32" y2="8" stroke="#f87171" stroke-width="3.5" stroke-linecap="round"/><line x1="10" y1="22" x2="18" y2="30" stroke="#facc15" stroke-width="3"/></svg>`,
+      multi: `<svg viewBox="0 0 40 40" width="32" height="32"><line x1="6" y1="30" x2="26" y2="10" stroke="#fb923c" stroke-width="3"/><line x1="14" y1="32" x2="34" y2="12" stroke="#facc15" stroke-width="3"/></svg>`,
+      block: `<svg viewBox="0 0 40 40" width="32" height="32"><path d="M20 6 L32 12 V22 C32 30 20 35 20 35 C20 35 8 30 8 22 V12 Z" fill="rgba(59,130,246,0.3)" stroke="#60a5fa" stroke-width="2.5"/></svg>`,
+      atkblock: `<svg viewBox="0 0 40 40" width="32" height="32"><path d="M20 7 L31 12 V21 C31 28 20 33 20 33 C20 33 9 28 9 21 V12 Z" fill="rgba(59,130,246,0.25)" stroke="#60a5fa" stroke-width="2"/><line x1="12" y1="28" x2="28" y2="12" stroke="#facc15" stroke-width="2.8"/></svg>`,
+      poison: `<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="23" r="10" fill="rgba(34,197,94,0.3)" stroke="#4ade80" stroke-width="2.5"/><rect x="16" y="8" width="8" height="5" fill="#4ade80"/></svg>`,
+      poisonburst: `<svg viewBox="0 0 40 40" width="32" height="32"><polygon points="20,5 24,15 35,15 26,22 30,33 20,26 10,33 14,22 5,15 16,15" fill="rgba(74,222,128,0.35)" stroke="#4ade80" stroke-width="2"/></svg>`,
+      energy: `<svg viewBox="0 0 40 40" width="32" height="32"><polygon points="22,5 10,22 19,22 17,35 30,18 21,18" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5"/></svg>`,
+      heal: `<svg viewBox="0 0 40 40" width="32" height="32"><path d="M20 33 C20 33 7 24 7 15 C7 10 11 7 15 7 C18 7 20 10 20 10 C20 10 22 7 25 7 C29 7 33 10 33 15 C33 24 20 33 20 33 Z" fill="rgba(244,63,94,0.35)" stroke="#fb7185" stroke-width="2"/></svg>`,
+      fullheal: `<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="20" r="13" fill="rgba(250,204,21,0.25)" stroke="#facc15" stroke-width="2"/><path d="M20 12 V28 M12 20 H28" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+      lifesteal: `<svg viewBox="0 0 40 40" width="32" height="32"><path d="M20 7 C20 7 30 19 30 25 A10 10 0 0 1 10 25 C10 19 20 7 20 7 Z" fill="rgba(225,29,72,0.45)" stroke="#f43f5e" stroke-width="2"/></svg>`,
+      buff: `<svg viewBox="0 0 40 40" width="32" height="32"><polygon points="20,7 31,21 25,21 25,33 15,33 15,21 9,21" fill="rgba(251,146,60,0.4)" stroke="#fb923c" stroke-width="2"/></svg>`,
+      vul: `<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="20" r="12" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="5 3"/><circle cx="20" cy="20" r="4" fill="#f87171"/></svg>`,
+      percentdmg: `<svg viewBox="0 0 40 40" width="32" height="32"><ellipse cx="20" cy="20" rx="14" ry="8" fill="rgba(168,85,247,0.3)" stroke="#c084fc" stroke-width="2"/><circle cx="20" cy="20" r="4" fill="#facc15"/></svg>`,
+      debuff: `<svg viewBox="0 0 40 40" width="32" height="32"><polygon points="20,6 33,20 20,34 7,20" fill="rgba(192,132,252,0.3)" stroke="#c084fc" stroke-width="2"/></svg>`,
+      curse: `<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="18" r="10" fill="rgba(239,68,68,0.3)" stroke="#ef4444" stroke-width="2"/><rect x="15" y="26" width="10" height="6" fill="#ef4444"/></svg>`
+    };
+    return `<div class="card-art-icon">${icons[type] || icons.atk}</div>`;
+  },
+
+  decorateAll() {
+    // 1. 更新左側職業徽章
+    const avatarBox = document.getElementById('jobAvatarBox');
+    if (avatarBox && typeof state !== 'undefined') {
+      avatarBox.innerHTML = this.getJobSvg(state.job);
+    }
+
+    // 2. 更新中央敵人或營火插畫
+    const enemyArea = document.getElementById('enemyArea');
+    if (enemyArea && typeof state !== 'undefined') {
+      const box = document.getElementById('enemyBox');
+      if (state.enemy && box && !box.querySelector('.enemy-portrait')) {
+        box.insertAdjacentHTML('afterbegin', this.getEnemySvg(state.enemy));
+      } else if (!state.enemy) {
+        enemyArea.innerHTML = this.getEnemySvg(null);
+      }
+    }
+
+    // 3. 更新底部新手快捷提示文字
+    const tipText = document.getElementById('quickTipText');
+    if (tipText && typeof state !== 'undefined') {
+      if (state.inBattle && state.enemy) {
+        tipText.innerHTML = '⚔️ <b>戰鬥操作：</b>點擊下方「手牌」消耗 ⚡能量 攻擊或防禦，出完牌後按「🔁 結束回合」！';
+      } else {
+        tipText.innerHTML = '🧭 <b>探索操作：</b>點擊「🗺️ 深淵地圖」上的任一節點前進（戰鬥、商店、寶箱或事件）。';
+      }
+    }
+  }
+};
+
+// 覆寫 cards.js 的 cardHtml，讓所有卡牌自動帶有精緻插圖
+(function enhanceCardHtml() {
+  if (typeof window.cardHtml === 'function') {
+    const origCardHtml = window.cardHtml;
+    window.cardHtml = function(card) {
+      const iconHtml = GameArt.getCardIcon(card.type);
+      return `<div class="energy">${card.cost}</div>
+              ${iconHtml}
+              <div>
+                <div style="font-size:16px;font-weight:bold">${card.name}</div>
+                <div class="small">${rarityText(card.rarity)}</div>
+              </div>
+              <div><div style="margin-top:6px; font-size:12.5px;">${card.desc}</div></div>`;
+    };
+  }
+})();
+
+// 掛載到 render() 每次自動補上插畫
+(function hookRenderArt() {
+  const applyHook = () => {
+    if (typeof window.render === 'function' && !window.render._artHooked) {
+      const origRender = window.render;
+      window.render = function() {
+        origRender.apply(this, arguments);
+        GameArt.decorateAll();
+      };
+      window.render._artHooked = true;
+    }
+  };
+  applyHook();
+  window.addEventListener('load', () => {
+    applyHook();
+    GameArt.decorateAll();
+    setTimeout(() => AbyssGuide.start(false), 500);
+  });
+})();
+
+ </script>
+
+<!-- 頁面入場過渡層 -->
 <style>
   #page-fade {
-    position: fixed; inset: 0;
-    z-index: 99999;
-    pointer-events: none;
-    opacity: 0;
+    position: fixed; inset: 0; z-index: 99999; pointer-events: none; opacity: 0;
     transition: opacity .75s ease;
     background: radial-gradient(circle at 50% 50%, #1a0e06 0%, #050302 70%);
   }
-  /* 保险：确保 autoload 时旧开始画面不闪现 */
   #start-screen.hidden { display: none !important; }
 </style>
-
 <div id="page-fade"></div>
-
 <script>
 (function () {
   var fade = document.getElementById('page-fade');
@@ -207,23 +391,12 @@
     fromTransition = sessionStorage.getItem('abyss_transition') === '1';
     if (fromTransition) sessionStorage.removeItem('abyss_transition');
   } catch (e) {}
-
-  if (!fromTransition) {
-    // 直接打开 game.html 时不遮罩
-    fade.style.display = 'none';
-    return;
-  }
-
-  // 从开始画面过来：先满黑
+  if (!fromTransition) { fade.style.display = 'none'; return; }
   fade.style.opacity = '1';
-
-  // 等主游戏（script.js 的 load）先完成渲染，再淡入
   window.addEventListener('load', function () {
     setTimeout(function () {
       fade.style.opacity = '0';
-      setTimeout(function () {
-        fade.style.display = 'none';
-      }, 800);
+      setTimeout(function () { fade.style.display = 'none'; }, 800);
     }, 120);
   });
 })();
